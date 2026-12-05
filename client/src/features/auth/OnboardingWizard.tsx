@@ -10,6 +10,7 @@ import {
   Upload,
 } from "lucide-react";
 import { useAuth } from "./useAuth";
+import { useToast } from "../../context/ToastContext";
 import { uploadResume } from "../resume/resumeApi";
 import { ContentContainer, PageHeader } from "../../components/layout";
 import {
@@ -24,7 +25,6 @@ import {
   Select,
   Skeleton,
   SkillBadge,
-  Toast,
 } from "../../components/ui";
 
 export interface OnboardingWizardProps {
@@ -95,6 +95,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
 }) => {
   const navigate = useNavigate();
   const auth = useAuth();
+  const toast = useToast();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
@@ -119,9 +120,6 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
   const [uploadedFileName, setUploadedFileName] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
-  const [uploadSuccessMessage, setUploadSuccessMessage] = useState<
-    string | null
-  >(null);
 
   // Step 4: Confirmed Skills
   const [skills, setSkills] = useState<string[]>([]);
@@ -159,7 +157,6 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
     if (!file) return;
 
     setUploadError(null);
-    setUploadSuccessMessage(null);
 
     const allowedExtensions = /\.(pdf|docx)$/i;
     if (!allowedExtensions.test(file.name)) {
@@ -180,7 +177,8 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
       setUploadedFileName(file.name);
       if (extracted.length > 0) {
         setSkills(Array.from(new Set(extracted)));
-        setUploadSuccessMessage(
+        toast.success(
+          "Resume processed",
           `Extracted ${extracted.length} skills from ${file.name}.`,
         );
       } else {
@@ -188,7 +186,8 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
           DEFAULT_ROLE_SKILLS[targetRole] ||
           DEFAULT_ROLE_SKILLS["Backend Engineer"];
         setSkills(fallback);
-        setUploadSuccessMessage(
+        toast.success(
+          "Resume uploaded",
           `Uploaded ${file.name}. Review your skills in the next step.`,
         );
       }
@@ -501,14 +500,6 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                 title="Resume upload issue"
                 message={uploadError}
                 onRetry={() => fileInputRef.current?.click()}
-              />
-            )}
-
-            {uploadSuccessMessage && (
-              <Toast
-                tone="success"
-                title="Resume processed"
-                description={uploadSuccessMessage}
               />
             )}
 

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
+  Activity,
   ArrowRight,
   ArrowUpRight,
   Award,
@@ -10,7 +11,6 @@ import {
   MapPin,
   RefreshCw,
   ShieldAlert,
-  Sparkles,
   TrendingUp,
   XCircle,
 } from "lucide-react";
@@ -25,7 +25,6 @@ import {
   ScoreRing,
   SectionCard,
   Skeleton,
-  Tabs,
 } from "../../components/ui";
 
 export interface RadarJobOpportunity {
@@ -456,8 +455,12 @@ export const RoleFitRadarPage: React.FC = () => {
         />
       ) : (
         <>
-          {/* 5 Strategic Quadrant Summary Cards */}
-          <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          {/* 5 Strategic Quadrant Tab Cards */}
+          <div
+            role="tablist"
+            aria-label="Role-Fit Radar categories"
+            className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5"
+          >
             {(
               [
                 {
@@ -482,7 +485,7 @@ export const RoleFitRadarPage: React.FC = () => {
                   count: data.summary.evidenceShiftedCount,
                   sub: "Changed by interview proof",
                   tone: "text-primary",
-                  icon: <Sparkles className="h-4 w-4 text-primary" />,
+                  icon: <Activity className="h-4 w-4 text-primary" />,
                 },
                 {
                   key: "needsValidation" as RadarBucketKey,
@@ -504,15 +507,16 @@ export const RoleFitRadarPage: React.FC = () => {
             ).map((card) => {
               const selected = activeBucket === card.key;
               return (
-                <Card
+                <button
                   key={card.key}
-                  padding="sm"
-                  interactive
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
                   onClick={() => setActiveBucket(card.key)}
-                  className={`cursor-pointer space-y-1.5 ${
+                  className={`rounded-card border p-4 text-left transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 space-y-1.5 ${
                     selected
-                      ? "border-primary ring-1 ring-primary bg-primary-soft/20"
-                      : ""
+                      ? "border-primary bg-primary-soft/25 ring-1 ring-primary shadow-card"
+                      : "border-border bg-surface shadow-card hover:border-border-strong hover:bg-muted/40"
                   }`}
                 >
                   <div className="flex items-center justify-between gap-1">
@@ -529,43 +533,10 @@ export const RoleFitRadarPage: React.FC = () => {
                   <p className="text-[11px] text-content-secondary">
                     {card.sub}
                   </p>
-                </Card>
+                </button>
               );
             })}
-          </section>
-
-          {/* Bucket Filter Tabs */}
-          <Tabs
-            activeTab={activeBucket}
-            onChange={(id) => setActiveBucket(id as RadarBucketKey)}
-            items={[
-              {
-                id: "topBestFit",
-                label: "Top 10 Best-Fit",
-                count: data.summary.bestFitCount,
-              },
-              {
-                id: "oneSkillBreakouts",
-                label: "+1 Skill Major Gain",
-                count: data.summary.oneSkillBreakoutCount,
-              },
-              {
-                id: "evidenceShifted",
-                label: "Evidence-Changed",
-                count: data.summary.evidenceShiftedCount,
-              },
-              {
-                id: "needsValidation",
-                label: "Needs Validation",
-                count: data.summary.needsValidationCount,
-              },
-              {
-                id: "deprioritized",
-                label: "Deprioritized",
-                count: data.summary.deprioritizedCount,
-              },
-            ]}
-          />
+          </div>
 
           {/* Selected Radar Bucket Feed */}
           <SectionCard

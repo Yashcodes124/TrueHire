@@ -11,7 +11,7 @@ import type {
   ReadinessSkill,
 } from "../readiness/readinessApi";
 import type { ResumeSummary } from "../resume/types";
-import { Badge, Button, Card, SectionCard } from "../../components/ui/Primitives";
+import { Badge, Button, SectionCard } from "../../components/ui/Primitives";
 
 export interface DashboardSkillGapItem {
   skill: string;
@@ -72,8 +72,8 @@ export const DashboardSkillProfileHub: React.FC<
       }
     >
       <div className="space-y-5">
-        {/* Closed-Loop Stepper */}
-        <div className="grid gap-2.5 sm:grid-cols-5">
+        {/* Closed-Loop Pipeline Summary */}
+        <div className="grid divide-y divide-border overflow-hidden rounded-input border border-border bg-muted/35 sm:grid-cols-5 sm:divide-x sm:divide-y-0">
           {[
             {
               step: "1. Resume Claims",
@@ -102,7 +102,7 @@ export const DashboardSkillProfileHub: React.FC<
               tone: "primary" as const,
             },
             {
-              step: "5. Better Next Match",
+              step: "5. Next Match",
               value:
                 readiness?.matchImprovement &&
                 readiness.matchImprovement.potentialGainPct > 0
@@ -114,8 +114,8 @@ export const DashboardSkillProfileHub: React.FC<
               tone: "success" as const,
             },
           ].map((stage) => (
-            <Card key={stage.step} muted padding="sm" className="space-y-1">
-              <div className="flex items-center justify-between gap-1">
+            <div key={stage.step} className="space-y-1 p-3">
+              <div className="flex items-center justify-between gap-1.5">
                 <span className="text-[11px] font-semibold text-content-secondary">
                   {stage.step}
                 </span>
@@ -126,15 +126,15 @@ export const DashboardSkillProfileHub: React.FC<
               <p className="truncate text-xs font-medium text-content-heading">
                 {stage.note}
               </p>
-            </Card>
+            </div>
           ))}
         </div>
 
         {/* 4 Quadrants: Verified Strengths | Interview Weaknesses | Resume-Only Claims | Critical Missing Skills */}
         <div className="grid gap-4 md:grid-cols-2">
           {/* Quadrant 1: Verified Strengths */}
-          <Card padding="sm" className="space-y-2.5">
-            <div className="flex items-center justify-between">
+          <div className="rounded-input border border-border bg-canvas/40 p-4 space-y-3">
+            <div className="flex items-center justify-between border-b border-border pb-2">
               <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-status-success">
                 <ShieldCheck className="h-4 w-4" />
                 Verified Strengths (
@@ -150,14 +150,11 @@ export const DashboardSkillProfileHub: React.FC<
                 interview to prove your top resume skills.
               </p>
             ) : (
-              <ul className="space-y-2">
+              <ul className="divide-y divide-border">
                 {skillProfileBuckets.verifiedStrengths
                   .slice(0, 4)
                   .map((s) => (
-                    <li
-                      key={s.skill}
-                      className="rounded-input border border-border bg-muted/40 p-2.5 text-xs"
-                    >
+                    <li key={s.skill} className="py-2 first:pt-0 last:pb-0 text-xs">
                       <div className="flex items-center justify-between gap-2">
                         <strong className="font-semibold text-content-heading">
                           {s.skill}
@@ -173,11 +170,11 @@ export const DashboardSkillProfileHub: React.FC<
                   ))}
               </ul>
             )}
-          </Card>
+          </div>
 
           {/* Quadrant 2: Interview-Identified Weaknesses */}
-          <Card padding="sm" className="space-y-2.5">
-            <div className="flex items-center justify-between">
+          <div className="rounded-input border border-border bg-canvas/40 p-4 space-y-3">
+            <div className="flex items-center justify-between border-b border-border pb-2">
               <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-status-warning">
                 <AlertTriangle className="h-4 w-4" />
                 Interview-Identified Weaknesses (
@@ -192,13 +189,13 @@ export const DashboardSkillProfileHub: React.FC<
                 Zero skills currently flagged weak in mock interviews.
               </p>
             ) : (
-              <ul className="space-y-2">
+              <ul className="divide-y divide-border">
                 {skillProfileBuckets.interviewWeaknesses
                   .slice(0, 4)
                   .map((s) => (
                     <li
                       key={s.skill}
-                      className="flex items-center justify-between gap-2 rounded-input border border-border bg-muted/40 p-2.5 text-xs"
+                      className="flex items-center justify-between gap-2 py-2 first:pt-0 last:pb-0 text-xs"
                     >
                       <div className="min-w-0">
                         <strong className="font-semibold text-content-heading">
@@ -220,11 +217,11 @@ export const DashboardSkillProfileHub: React.FC<
                   ))}
               </ul>
             )}
-          </Card>
+          </div>
 
           {/* Quadrant 3: Resume-Only Claims */}
-          <Card padding="sm" className="space-y-2.5">
-            <div className="flex items-center justify-between">
+          <div className="rounded-input border border-border bg-canvas/40 p-4 space-y-3">
+            <div className="flex items-center justify-between border-b border-border pb-2">
               <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary">
                 <FileText className="h-4 w-4" />
                 Resume-Only Claims (
@@ -239,11 +236,11 @@ export const DashboardSkillProfileHub: React.FC<
             {skillProfileBuckets.resumeOnlyClaims.length === 0 ? (
               <p className="text-xs text-content-secondary">
                 {latestResume
-                  ? "All extracted resume skills have been evaluated!"
+                  ? "All extracted resume skills have been evaluated."
                   : "Upload a resume to extract your initial skill claims."}
               </p>
             ) : (
-              <div className="space-y-2">
+              <div className="space-y-2.5">
                 <div className="flex flex-wrap gap-1.5">
                   {skillProfileBuckets.resumeOnlyClaims
                     .slice(0, 10)
@@ -263,11 +260,11 @@ export const DashboardSkillProfileHub: React.FC<
                 </p>
               </div>
             )}
-          </Card>
+          </div>
 
           {/* Quadrant 4: Critical Missing Skills & Match Improvement Potential */}
-          <Card padding="sm" className="space-y-2.5">
-            <div className="flex items-center justify-between">
+          <div className="rounded-input border border-border bg-canvas/40 p-4 space-y-3">
+            <div className="flex items-center justify-between border-b border-border pb-2">
               <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-status-danger">
                 <TrendingUp className="h-4 w-4" />
                 Critical Missing Skills ({prioritySkillGaps.length})
@@ -282,17 +279,17 @@ export const DashboardSkillProfileHub: React.FC<
                 projected score gains.
               </p>
             ) : (
-              <ul className="space-y-2">
+              <ul className="divide-y divide-border">
                 {prioritySkillGaps.slice(0, 4).map((gap) => (
                   <li
                     key={gap.skill}
-                    className="flex items-center justify-between gap-2 rounded-input border border-border bg-muted/40 p-2.5 text-xs"
+                    className="flex items-center justify-between gap-2 py-2 first:pt-0 last:pb-0 text-xs"
                   >
                     <div className="min-w-0">
                       <strong className="font-semibold text-content-heading">
                         {gap.skill}
                       </strong>
-                      <p className="truncate text-content-secondary">
+                      <p className="truncate text-content-secondary tabular-nums">
                         Required in {gap.count}{" "}
                         {gap.count === 1 ? "role" : "roles"} · +8–15% match
                         potential
@@ -315,7 +312,7 @@ export const DashboardSkillProfileHub: React.FC<
                 ))}
               </ul>
             )}
-          </Card>
+          </div>
         </div>
       </div>
     </SectionCard>

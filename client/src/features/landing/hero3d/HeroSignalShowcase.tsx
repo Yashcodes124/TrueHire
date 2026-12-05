@@ -44,6 +44,7 @@ export const HeroSignalShowcase: React.FC = () => {
     useState<boolean>(readReducedMotion);
   const [webglSupported] = useState<boolean>(probeWebGLOnce);
   const [contextLost, setContextLost] = useState<boolean>(false);
+  const [viewMode, setViewMode] = useState<"3d" | "2d">("3d");
 
   useEffect(() => {
     if (typeof window === "undefined" || !window.matchMedia) return;
@@ -65,6 +66,9 @@ export const HeroSignalShowcase: React.FC = () => {
     [prefersReducedMotion, webglSupported, contextLost],
   );
 
+  const canUse3D = renderGate.mode === "webgl";
+  const effectiveMode = canUse3D && viewMode === "3d" ? "webgl" : "static";
+
   const handleSelectLayer = useCallback((idx: number) => {
     setActiveLayerIndex(idx);
   }, []);
@@ -77,13 +81,15 @@ export const HeroSignalShowcase: React.FC = () => {
   const activeLayer = HERO_STACK_LAYERS[displayIdx] ?? HERO_STACK_LAYERS[1];
 
   const reasonLabel =
-    renderGate.reason === "reduced-motion"
-      ? "Static architectural view · Reduced motion"
-      : renderGate.reason === "no-webgl"
-        ? "Static architectural view · WebGL unavailable"
-        : renderGate.reason === "context-lost"
-          ? "Static architectural view · Fallback active"
-          : undefined;
+    canUse3D && viewMode === "2d"
+      ? "Static architectural view · 2D diagram"
+      : renderGate.reason === "reduced-motion"
+        ? "Static architectural view · Reduced motion"
+        : renderGate.reason === "no-webgl"
+          ? "Static architectural view · WebGL unavailable"
+          : renderGate.reason === "context-lost"
+            ? "Static architectural view · Fallback active"
+            : undefined;
 
   const fallbackView = (
     <StaticHeroStackDiagram
@@ -96,13 +102,46 @@ export const HeroSignalShowcase: React.FC = () => {
   return (
     <div
       data-testid="hero-3d-showcase"
-      data-render-mode={renderGate.mode}
+      data-render-mode={effectiveMode}
       data-active-layer={activeLayer.id}
-      className="flex flex-col overflow-hidden rounded-2xl border border-border-strong/70 bg-surface shadow-elevated"
+      className="flex flex-col overflow-hidden rounded-card border border-border-strong/70 bg-surface shadow-elevated"
     >
-      {/* Interactive 3D Viewport */}
+      {/* Top Bar: Verification Stack Title & Optional 3D/2D Mode Switch */}
+      <div className="flex items-center justify-between gap-2 border-b border-border bg-muted/50 px-4 py-2.5 sm:px-5">
+        <span className="font-mono text-[11px] font-medium uppercase tracking-wider text-content-secondary">
+          Evidence Verification Stack
+        </span>
+        {canUse3D && (
+          <div
+            role="group"
+            aria-label="Diagram view mode"
+            className="inline-flex items-center rounded-sm border border-border bg-surface p-0.5"
+          >
+            {(["3d", "2d"] as const).map((mode) => {
+              const selected = viewMode === mode;
+              return (
+                <button
+                  key={mode}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => setViewMode(mode)}
+                  className={`rounded-[4px] px-2 py-0.5 font-mono text-[10px] font-semibold uppercase transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                    selected
+                      ? "bg-primary-soft text-primary"
+                      : "text-content-secondary hover:text-content-heading"
+                  }`}
+                >
+                  {mode}
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* Interactive 3D / Architectural 2D Viewport */}
       <div className="relative flex flex-1 bg-canvas">
-        {renderGate.mode === "webgl" ? (
+        {effectiveMode === "webgl" ? (
           <SceneErrorBoundary fallback={fallbackView}>
             <Suspense fallback={fallbackView}>
               <LazyHeroStackCanvas3D

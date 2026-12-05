@@ -13,7 +13,6 @@ import {
   Gauge,
   Save,
   ShieldCheck,
-  Sparkles,
   X,
 } from "lucide-react";
 import {
@@ -41,8 +40,8 @@ import {
   SkillBadge,
   Tabs,
   Textarea,
-  Toast,
 } from "../../components/ui";
+import { useToast } from "../../context/ToastContext";
 
 type BulletDecision = "PENDING" | "ACCEPTED" | "REJECTED";
 
@@ -67,6 +66,7 @@ export const TailoringPage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const toast = useToast();
   const queryResumeId = searchParams.get("resumeId");
 
   const { data: resumes, isLoading: resumesLoading } = useResumes();
@@ -90,7 +90,6 @@ export const TailoringPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [isSavingToResume, setIsSavingToResume] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const verifiedSkillSet = useMemo(() => {
     const set = new Set<string>();
@@ -250,15 +249,17 @@ export const TailoringPage: React.FC = () => {
         queryClient.invalidateQueries({ queryKey: ["resumes"] }),
         queryClient.invalidateQueries({ queryKey: ["readiness"] }),
       ]);
-      setToastMessage(
-        `Saved ${res.appliedBulletsCount} bullet upgrade(s) and updated skills list (${res.totalSkillsCount} total skills) on your active resume.`,
+      toast.success(
+        "Resume updated",
+        `Saved ${res.appliedBulletsCount} bullet upgrade(s) and updated skills list (${res.totalSkillsCount} total skills).`,
       );
     } catch (err: unknown) {
-      setError(
+      const msg =
         err instanceof Error
           ? err.message
-          : "Could not save accepted resume edits.",
-      );
+          : "Could not save accepted resume edits.";
+      setError(msg);
+      toast.error("Save failed", msg);
     } finally {
       setIsSavingToResume(false);
     }
@@ -267,9 +268,9 @@ export const TailoringPage: React.FC = () => {
   const handleCopyTailored = async () => {
     try {
       await navigator.clipboard.writeText(compiledTailoredDocument);
-      setToastMessage("Copied accepted bullet improvements to clipboard.");
+      toast.success("Copied to clipboard", "Accepted bullet improvements copied.");
     } catch {
-      setToastMessage("Could not copy to clipboard.");
+      toast.error("Copy failed", "Could not copy to clipboard.");
     }
   };
 
@@ -285,7 +286,7 @@ export const TailoringPage: React.FC = () => {
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
-    setToastMessage("Downloaded tailored resume markdown.");
+    toast.success("Exported markdown", "Downloaded tailored resume markdown.");
   };
 
   return (
@@ -346,15 +347,6 @@ export const TailoringPage: React.FC = () => {
           </>
         }
       />
-
-      {toastMessage && (
-        <Toast
-          tone="success"
-          title="Resume Bullet Coach updated"
-          description={toastMessage}
-          onDismiss={() => setToastMessage(null)}
-        />
-      )}
 
       {/* Non-Fabrication & User-Supplied Metrics Policy */}
       <Card
@@ -536,7 +528,7 @@ export const TailoringPage: React.FC = () => {
                 <EmptyState
                   title="No vague or unquantified bullets detected"
                   description="Your resume bullets already use strong action verbs and quantified outcomes, or you can edit your resume sections directly on the Resumes page."
-                  icon={<Sparkles className="h-5 w-5" />}
+                  icon={<CheckCircle2 className="h-5 w-5 text-status-success" />}
                   action={
                     <Button
                       variant="outline"

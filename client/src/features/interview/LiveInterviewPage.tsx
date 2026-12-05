@@ -9,7 +9,7 @@ import {
   FileCheck2,
   Lock,
   Send,
-  Sparkles,
+  Target,
 } from "lucide-react";
 import {
   fetchInterviewById,
@@ -36,8 +36,8 @@ import {
   SectionCard,
   Skeleton,
   Textarea,
-  Toast,
 } from "../../components/ui";
+import { useToast } from "../../context/ToastContext";
 
 interface LiveLocationState {
   durationMinutes?: number;
@@ -120,6 +120,7 @@ export const LiveInterviewPage: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const queryClient = useQueryClient();
+  const toast = useToast();
 
   const navState = (location.state as LiveLocationState | null) ?? {};
 
@@ -133,7 +134,6 @@ export const LiveInterviewPage: React.FC = () => {
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [completing, setCompleting] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const [adaptiveNotice, setAdaptiveNotice] =
     useState<AdaptiveFollowUpInfo | null>(null);
@@ -380,10 +380,11 @@ export const LiveInterviewPage: React.FC = () => {
       ]);
       navigate(`/interviews/${interviewId}/evaluation`);
     } catch (err: unknown) {
-      setToastMessage(
+      toast.info(
+        "Opening evaluation report",
         err instanceof Error
           ? err.message
-          : "Opening your interview evaluation report...",
+          : "Loading your interview evaluation report.",
       );
       navigate(`/interviews/${interviewId}/evaluation`);
     } finally {
@@ -469,15 +470,6 @@ export const LiveInterviewPage: React.FC = () => {
           />
         </div>
       </Card>
-
-      {toastMessage && (
-        <Toast
-          tone="neutral"
-          title="Evaluation notice"
-          description={toastMessage}
-          onDismiss={() => setToastMessage(null)}
-        />
-      )}
 
       {error && (
         <ErrorState
@@ -712,7 +704,7 @@ export const LiveInterviewPage: React.FC = () => {
                   <>
                     {adaptiveNotice?.triggered && (
                       <div className="flex items-start gap-2.5 rounded-input border border-primary/30 bg-primary-soft/40 p-3.5 text-xs">
-                        <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                        <Target className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
                         <div className="space-y-0.5">
                           <div className="flex flex-wrap items-center gap-1.5">
                             <span className="font-semibold text-content-heading">

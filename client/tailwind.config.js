@@ -41,6 +41,10 @@ export default {
             border: "var(--status-danger-border)",
           },
         },
+        tooltip: {
+          bg: "var(--tooltip-bg)",
+          text: "var(--tooltip-text)",
+        },
       },
       fontFamily: {
         display: ["var(--font-display)"],

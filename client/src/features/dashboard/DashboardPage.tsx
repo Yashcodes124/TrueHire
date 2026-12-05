@@ -168,7 +168,7 @@ export const DashboardPage: React.FC = () => {
     const activePipeline = (applications ?? []).filter(
       (a: Application) => a.status !== "REJECTED",
     ).length;
-    const extractedSkills = latestResume?.skills.length ?? 0;
+    const extractedSkills = latestResume?.skills?.length ?? 0;
 
     const totalSkills = verified + needsPractice + extractedSkills;
     const readinessScore =
@@ -264,7 +264,8 @@ export const DashboardPage: React.FC = () => {
         title: app.job.title,
         company: app.job.company,
         location: app.job.location ?? "Remote / Hybrid",
-        source: "Greenhouse",
+        source:
+          (app.job as { source?: string | null }).source ?? "ATS",
         matchScore: app.matchScore != null ? Math.round(app.matchScore) : null,
         missingSkills: app.skillGaps ?? [],
         status: app.status,
@@ -287,7 +288,7 @@ export const DashboardPage: React.FC = () => {
         title: job.title,
         company: job.company,
         location: job.location ?? "Verified Listing",
-        source: job.source ?? "Greenhouse",
+        source: job.source ?? "ATS",
         matchScore: computedScore,
         missingSkills: missing,
         status: null,
@@ -313,7 +314,7 @@ export const DashboardPage: React.FC = () => {
         id: `resume-${latestResume.id}`,
         typeLabel: "Resume uploaded",
         title: latestResume.fileName ?? latestResume.title,
-        detail: `${latestResume.skills.length} technical skills extracted for matching`,
+        detail: `${latestResume.skills?.length ?? 0} technical skills extracted for matching`,
         date: latestResume.createdAt,
         actionLabel: "Review skills",
         to: "/resume",
@@ -516,18 +517,7 @@ export const DashboardPage: React.FC = () => {
         <ReadinessPanel />
       </Suspense>
 
-      {/* 2B. Closed-Loop Verified Skill Profile Hub (Lazy-loaded) */}
-      <Suspense fallback={<SkillProfileHubFallback />}>
-        <DashboardSkillProfileHub
-          readiness={readiness}
-          latestResume={latestResume}
-          readinessScore={metrics.readinessScore}
-          skillProfileBuckets={skillProfileBuckets}
-          prioritySkillGaps={prioritySkillGaps}
-        />
-      </Suspense>
-
-      {/* 3. Actionable Readiness Metrics (Immediate lightweight KPI row) */}
+      {/* 3. Actionable Readiness Metrics (Executive KPI Row) */}
       <section
         aria-label="Readiness overview metrics"
         className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
@@ -578,6 +568,17 @@ export const DashboardPage: React.FC = () => {
           </Card>
         ))}
       </section>
+
+      {/* 4. Closed-Loop Verified Skill Profile Hub (Lazy-loaded) */}
+      <Suspense fallback={<SkillProfileHubFallback />}>
+        <DashboardSkillProfileHub
+          readiness={readiness}
+          latestResume={latestResume}
+          readinessScore={metrics.readinessScore}
+          skillProfileBuckets={skillProfileBuckets}
+          prioritySkillGaps={prioritySkillGaps}
+        />
+      </Suspense>
 
       {/* 3B. Visual Readiness Distribution & Pipeline Funnel Charts (Lazy-loaded) */}
       <Suspense fallback={<AnalyticsChartsFallback />}>

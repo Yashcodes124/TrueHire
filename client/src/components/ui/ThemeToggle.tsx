@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useId } from "react";
 import { Moon, Palette } from "lucide-react";
 import { motion } from "framer-motion";
 import { useTheme } from "../../context/ThemeContext";
@@ -21,6 +21,7 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({
 }) => {
   const { theme, setTheme } = useTheme();
   const toast = useToast();
+  const pillId = useId();
   const currentMeta = THEME_REGISTRY[theme];
   const nextTheme: AppTheme = theme === "dark" ? "swiss" : "dark";
   const nextMeta = THEME_REGISTRY[nextTheme];
@@ -61,7 +62,7 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({
             >
               {active && (
                 <motion.span
-                  layoutId="active-theme-pill"
+                  layoutId={`active-theme-pill-${pillId}`}
                   transition={{ type: "spring", stiffness: 420, damping: 32 }}
                   className="absolute inset-0 rounded-[8px] border border-border bg-surface shadow-xs"
                   aria-hidden="true"

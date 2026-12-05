@@ -208,6 +208,11 @@ export const MatchResult: React.FC<MatchResultProps> = ({
     return map;
   }, [result.skillAudit]);
 
+  const [selectedSimSkills, setSelectedSimSkills] = useState<string[]>([]);
+  const [simulating, setSimulating] = useState(false);
+  const [simError, setSimError] = useState<string | null>(null);
+  const [simulationResult, setSimulationResult] = useState<any | null>(null);
+
   if (result.status === "INSUFFICIENT_DATA" || result.score === null) {
     return (
       <EmptyState
@@ -225,11 +230,6 @@ export const MatchResult: React.FC<MatchResultProps> = ({
   }
   // 1. Collect selectable missing or weak skills
   const simulatableSkills = (result.skillGaps ?? []).map((g) => g.skill);
-
-  const [selectedSimSkills, setSelectedSimSkills] = useState<string[]>([]);
-  const [simulating, setSimulating] = useState(false);
-  const [simError, setSimError] = useState<string | null>(null);
-  const [simulationResult, setSimulationResult] = useState<any | null>(null);
 
   const toggleSimSkill = (skill: string) => {
     setSelectedSimSkills((prev) => {

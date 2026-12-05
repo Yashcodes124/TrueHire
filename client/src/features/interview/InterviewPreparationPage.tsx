@@ -31,8 +31,8 @@ import {
   Select,
   Skeleton,
   SkillBadge,
-  Toast,
 } from "../../components/ui";
+import { useToast } from "../../context/ToastContext";
 
 interface PrepLocationState {
   durationMinutes?: number;
@@ -74,6 +74,7 @@ export const InterviewPreparationPage: React.FC = () => {
   const { interviewId } = useParams<{ interviewId: string }>();
   const navigate = useNavigate();
   const location = useLocation();
+  const toast = useToast();
   const navState = (location.state as PrepLocationState | null) ?? {};
 
   const { data: resumes } = useResumes();
@@ -84,7 +85,6 @@ export const InterviewPreparationPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   // Configurable session controls (initialized from plan or location state)
   const [durationMinutes, setDurationMinutes] = useState<number>(
@@ -312,10 +312,11 @@ export const InterviewPreparationPage: React.FC = () => {
         },
       });
     } catch (err: unknown) {
-      setToastMessage(
+      toast.info(
+        "Opening live session",
         err instanceof Error
           ? err.message
-          : "Proceeding to live interview session...",
+          : "Proceeding to live interview session.",
       );
       navigate(`/interviews/${interviewId}/live`, {
         state: {
@@ -385,15 +386,6 @@ export const InterviewPreparationPage: React.FC = () => {
           </Button>
         }
       />
-
-      {toastMessage && (
-        <Toast
-          tone="neutral"
-          title="Session update"
-          description={toastMessage}
-          onDismiss={() => setToastMessage(null)}
-        />
-      )}
 
       {error && (
         <ErrorState

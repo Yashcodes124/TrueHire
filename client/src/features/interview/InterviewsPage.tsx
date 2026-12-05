@@ -729,10 +729,10 @@ export const InterviewsPage: React.FC = () => {
                   const active =
                     roundMode === "ALL" || selectedRounds.includes(round.name);
                   return (
-                    <Card
+                    <button
                       key={round.id}
-                      padding="sm"
-                      interactive
+                      type="button"
+                      aria-pressed={active}
                       onClick={() => {
                         if (roundMode === "ALL") {
                           setRoundMode("SPECIFIC");
@@ -741,8 +741,10 @@ export const InterviewsPage: React.FC = () => {
                           toggleRound(round.name);
                         }
                       }}
-                      className={`cursor-pointer space-y-1.5 ${
-                        active ? "border-primary bg-primary-soft/30" : ""
+                      className={`rounded-card border p-3.5 text-left transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 space-y-1.5 ${
+                        active
+                          ? "border-primary bg-primary-soft/30 shadow-card"
+                          : "border-border bg-surface shadow-card hover:border-border-strong hover:bg-muted/40"
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
@@ -756,7 +758,7 @@ export const InterviewsPage: React.FC = () => {
                       <p className="text-[11px] leading-relaxed text-content-secondary">
                         {round.description}
                       </p>
-                    </Card>
+                    </button>
                   );
                 })}
               </div>
@@ -834,7 +836,7 @@ export const InterviewsPage: React.FC = () => {
       ) : (
         <SectionCard
           eyebrow="Session Ledger"
-          title={`All Interview Sessions (${interviews.length})`}
+          title="Interview Sessions"
           description="Organized by active progress, scheduled preparation, and completed rubric evaluations."
         >
           <div className="space-y-4">

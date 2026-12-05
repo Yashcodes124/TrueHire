@@ -2,13 +2,13 @@ import React, { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Eye, EyeOff, Lock, Mail, User } from "lucide-react";
 import { useAuth } from "./useAuth";
+import { useToast } from "../../context/ToastContext";
 import {
   Button,
   Card,
   ErrorState,
   Input,
   ProgressBar,
-  Toast,
 } from "../../components/ui";
 
 export interface RegisterFormProps {
@@ -21,6 +21,7 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({
   onSwitchToLogin,
 }) => {
   const auth = useAuth();
+  const toast = useToast();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -35,7 +36,6 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({
   }>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [registerSuccess, setRegisterSuccess] = useState(false);
 
   const passwordStrength = useMemo(() => {
     if (!password)
@@ -118,7 +118,7 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({
           password,
         });
       }
-      setRegisterSuccess(true);
+      toast.success("Account created", "Taking you to onboarding setup...");
       onSuccess?.();
     } catch (err: unknown) {
       const message =
@@ -136,14 +136,6 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({
 
   return (
     <div className="w-full max-w-md space-y-4">
-      {registerSuccess && (
-        <Toast
-          tone="success"
-          title="Account created"
-          description="Taking you to onboarding setup..."
-        />
-      )}
-
       <Card padding="lg" className="space-y-6">
         <div className="space-y-1.5">
           <h1 className="text-xl font-semibold tracking-tight text-content-heading sm:text-2xl">

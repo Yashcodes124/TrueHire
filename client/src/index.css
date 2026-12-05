@@ -75,6 +75,10 @@
       0 14px 36px -10px rgba(0, 0, 0, 0.65),
       0 1px 0 0 rgba(255, 255, 255, 0.05) inset;
 
+    /* Tooltip (inverted high-contrast surface) */
+    --tooltip-bg: #1e293b;
+    --tooltip-text: #f8fafc;
+
     /* Scrollbar */
     --scrollbar-thumb: #2b384c;
     --scrollbar-thumb-hover: #425572;
@@ -154,6 +158,10 @@
       0 14px 32px -8px rgba(17, 19, 24, 0.12),
       0 4px 10px -4px rgba(17, 19, 24, 0.06);
 
+    /* Tooltip (inverted high-contrast surface) */
+    --tooltip-bg: #111318;
+    --tooltip-text: #ffffff;
+
     /* Scrollbar */
     --scrollbar-thumb: #c9c1b2;
     --scrollbar-thumb-hover: #9f9685;
@@ -176,7 +184,6 @@
     -moz-osx-font-smoothing: grayscale;
     background-color: var(--bg-canvas);
     color: var(--text-body);
-    scroll-behavior: smooth;
     transition:
       background-color 220ms cubic-bezier(0.16, 1, 0.3, 1),
       color 180ms cubic-bezier(0.16, 1, 0.3, 1);

@@ -4,11 +4,12 @@ import {
   Routes,
   Route,
   Navigate,
+  Outlet,
   useNavigate,
   useLocation,
 } from "react-router-dom";
 import { Loader2 } from "lucide-react";
-import { AnimatePresence, MotionConfig } from "framer-motion";
+import { MotionConfig } from "framer-motion";
 import { AuthProvider } from "./features/auth/AuthContext";
 import { useAuth } from "./features/auth/useAuth";
 import { ProtectedRoute } from "./features/auth/ProtectedRoute";
@@ -146,31 +147,31 @@ const RouteLoadingFallback: React.FC = () => (
   </div>
 );
 
-const WorkspaceRoute: React.FC<{ children: React.ReactNode }> = ({
-  children,
-}) => {
+const WorkspaceLayout: React.FC = () => {
   const location = useLocation();
   return (
     <ProtectedRoute>
       <AppShell variant="workspace">
         <Suspense fallback={<RouteLoadingFallback />}>
-          <PageTransition key={location.pathname}>{children}</PageTransition>
+          <PageTransition key={location.pathname}>
+            <Outlet />
+          </PageTransition>
         </Suspense>
       </AppShell>
     </ProtectedRoute>
   );
 };
 
-const AdminRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+const AdminGuard: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, isAuthenticated, isLoading } = useAuth();
   const location = useLocation();
 
   if (isLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-canvas">
+      <div className="flex min-h-[60vh] items-center justify-center bg-canvas">
         <div className="flex flex-col items-center gap-3">
           <Loader2
-            className="h-8 w-8 motion-safe:animate-spin text-primary"
+            className="h-7 w-7 motion-safe:animate-spin text-primary"
             aria-hidden="true"
           />
           <p className="text-sm text-content-secondary">
@@ -189,203 +190,77 @@ const AdminRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     return <Navigate to="/dashboard" replace />;
   }
 
-  return <WorkspaceRoute>{children}</WorkspaceRoute>;
+  return <>{children}</>;
 };
 
 const AnimatedAppRoutes: React.FC = () => {
-  const location = useLocation();
   return (
     <Suspense fallback={<RouteLoadingFallback />}>
-      <AnimatePresence mode="wait" initial={false}>
-        <Routes location={location} key={location.pathname}>
+      <Routes>
+        {/* Public Routes */}
+        <Route path="/" element={<LandingPage />} />
+        <Route path="/support" element={<SupportPage />} />
+        <Route path="/contact" element={<SupportPage />} />
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
+
+        {/* Protected Onboarding Flow */}
+        <Route
+          path="/onboarding"
+          element={
+            <ProtectedRoute>
+              <AppShell variant="minimal">
+                <Suspense fallback={<RouteLoadingFallback />}>
+                  <OnboardingWizard />
+                </Suspense>
+              </AppShell>
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Persistent Authenticated Workspace Shell */}
+        <Route element={<WorkspaceLayout />}>
           <Route
             path="/admin"
-                element={
-                  <AdminRoute>
-                    <AdminDashboardPage />
-                  </AdminRoute>
-                }
-              />
+            element={
+              <AdminGuard>
+                <AdminDashboardPage />
+              </AdminGuard>
+            }
+          />
+          <Route path="/dashboard" element={<DashboardPage />} />
+          <Route path="/readiness" element={<ReadinessPage />} />
+          <Route path="/skills" element={<ReadinessPage />} />
+          <Route path="/ontology" element={<OntologyDashboardPage />} />
+          <Route path="/interviews" element={<InterviewsPage />} />
+          <Route
+            path="/interviews/:interviewId/prep"
+            element={<InterviewPreparationPage />}
+          />
+          <Route
+            path="/interviews/:interviewId/live"
+            element={<LiveInterviewPage />}
+          />
+          <Route
+            path="/interviews/:interviewId/evaluation"
+            element={<InterviewEvaluationPage />}
+          />
+          <Route path="/jobs" element={<JobsPage />} />
+          <Route path="/radar" element={<RoleFitRadarPage />} />
+          <Route path="/saved-jobs" element={<SavedJobsPage />} />
+          <Route path="/applications" element={<TrackerPage />} />
+          <Route path="/resume" element={<ResumePage />} />
+          <Route path="/profile" element={<UserProfileCard />} />
+          <Route path="/profile-setup" element={<ProfileSetupForm />} />
+          <Route path="/matches/:jobId" element={<MatchPage />} />
+          <Route path="/skill-gap/:jobId" element={<SkillGapPage />} />
+          <Route path="/skill-gaps/:jobId" element={<SkillGapPage />} />
+          <Route path="/tailor/:jobId" element={<TailoringPage />} />
+        </Route>
 
-              {/* Public Routes */}
-              <Route path="/" element={<LandingPage />} />
-              <Route path="/support" element={<SupportPage />} />
-              <Route path="/contact" element={<SupportPage />} />
-              <Route path="/login" element={<LoginPage />} />
-              <Route path="/register" element={<RegisterPage />} />
-
-              {/* Protected Onboarding Flow */}
-              <Route
-                path="/onboarding"
-                element={
-                  <ProtectedRoute>
-                    <AppShell variant="minimal">
-                      <Suspense fallback={<RouteLoadingFallback />}>
-                        <OnboardingWizard />
-                      </Suspense>
-                    </AppShell>
-                  </ProtectedRoute>
-                }
-              />
-
-              {/* Protected Workspace Routes */}
-              <Route
-                path="/dashboard"
-                element={
-                  <WorkspaceRoute>
-                    <DashboardPage />
-                  </WorkspaceRoute>
-                }
-              />
-              <Route
-                path="/readiness"
-                element={
-                  <WorkspaceRoute>
-                    <ReadinessPage />
-                  </WorkspaceRoute>
-                }
-              />
-              <Route
-                path="/skills"
-                element={
-                  <WorkspaceRoute>
-                    <ReadinessPage />
-                  </WorkspaceRoute>
-                }
-              />
-              <Route
-                path="/ontology"
-                element={
-                  <WorkspaceRoute>
-                    <OntologyDashboardPage />
-                  </WorkspaceRoute>
-                }
-              />
-              <Route
-                path="/interviews"
-                element={
-                  <WorkspaceRoute>
-                    <InterviewsPage />
-                  </WorkspaceRoute>
-                }
-              />
-              <Route
-                path="/interviews/:interviewId/prep"
-                element={
-                  <WorkspaceRoute>
-                    <InterviewPreparationPage />
-                  </WorkspaceRoute>
-                }
-              />
-              <Route
-                path="/interviews/:interviewId/live"
-                element={
-                  <WorkspaceRoute>
-                    <LiveInterviewPage />
-                  </WorkspaceRoute>
-                }
-              />
-              <Route
-                path="/interviews/:interviewId/evaluation"
-                element={
-                  <WorkspaceRoute>
-                    <InterviewEvaluationPage />
-                  </WorkspaceRoute>
-                }
-              />
-              <Route
-                path="/jobs"
-                element={
-                  <WorkspaceRoute>
-                    <JobsPage />
-                  </WorkspaceRoute>
-                }
-              />
-              <Route
-                path="/radar"
-                element={
-                  <WorkspaceRoute>
-                    <RoleFitRadarPage />
-                  </WorkspaceRoute>
-                }
-              />
-              <Route
-                path="/saved-jobs"
-                element={
-                  <WorkspaceRoute>
-                    <SavedJobsPage />
-                  </WorkspaceRoute>
-                }
-              />
-              <Route
-                path="/applications"
-                element={
-                  <WorkspaceRoute>
-                    <TrackerPage />
-                  </WorkspaceRoute>
-                }
-              />
-              <Route
-                path="/resume"
-                element={
-                  <WorkspaceRoute>
-                    <ResumePage />
-                  </WorkspaceRoute>
-                }
-              />
-              <Route
-                path="/profile"
-                element={
-                  <WorkspaceRoute>
-                    <UserProfileCard />
-                  </WorkspaceRoute>
-                }
-              />
-              <Route
-                path="/profile-setup"
-                element={
-                  <WorkspaceRoute>
-                    <ProfileSetupForm />
-                  </WorkspaceRoute>
-                }
-              />
-              <Route
-                path="/matches/:jobId"
-                element={
-                  <WorkspaceRoute>
-                    <MatchPage />
-                  </WorkspaceRoute>
-                }
-              />
-              <Route
-                path="/skill-gap/:jobId"
-                element={
-                  <WorkspaceRoute>
-                    <SkillGapPage />
-                  </WorkspaceRoute>
-                }
-              />
-              <Route
-                path="/skill-gaps/:jobId"
-                element={
-                  <WorkspaceRoute>
-                    <SkillGapPage />
-                  </WorkspaceRoute>
-                }
-              />
-              <Route
-                path="/tailor/:jobId"
-                element={
-                  <WorkspaceRoute>
-                    <TailoringPage />
-                  </WorkspaceRoute>
-                }
-              />
-
-          {/* 404 Fallback */}
-          <Route path="*" element={<NotFound />} />
-        </Routes>
-      </AnimatePresence>
+        {/* 404 Fallback */}
+        <Route path="*" element={<NotFound />} />
+      </Routes>
     </Suspense>
   );
 };

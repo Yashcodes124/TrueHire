@@ -7,6 +7,7 @@ import { deleteResume } from "./resumeApi";
 import { ResumeUploader } from "./ResumeUploader";
 import { ResumeParsedPreview, type ResumeRecord } from "./ResumeParsedPreview";
 import { ContentContainer, PageHeader } from "../../components/layout";
+import { useToast } from "../../context/ToastContext";
 import {
   Badge,
   Button,
@@ -16,7 +17,6 @@ import {
   SectionCard,
   Skeleton,
   Table,
-  Toast,
 } from "../../components/ui";
 
 const ACTIVE_RESUME_STORAGE_KEY = "truehire_active_resume_id";
@@ -24,6 +24,7 @@ const ACTIVE_RESUME_STORAGE_KEY = "truehire_active_resume_id";
 export const ResumePage: React.FC = () => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const toast = useToast();
   const detailSectionRef = useRef<HTMLDivElement | null>(null);
   const { data: resumesData, isLoading, isError, refetch } = useResumes();
 
@@ -45,7 +46,6 @@ export const ResumePage: React.FC = () => {
     null,
   );
   const [isDeleting, setIsDeleting] = useState(false);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   useEffect(() => {
     if (resumes.length > 0) {
@@ -76,16 +76,12 @@ export const ResumePage: React.FC = () => {
     } catch {
       // Ignore storage errors
     }
-    setToastMessage("Set as active resume for job matching.");
+    toast.success("Active resume updated", "Set as active resume for job matching.");
   };
 
   const handleViewResume = (row: ResumeRecord) => {
     setSelectedResumeId(row.id);
     setModalResume(row);
-    detailSectionRef.current?.scrollIntoView({
-      behavior: "smooth",
-      block: "start",
-    });
   };
 
   const handleDeleteResume = async () => {
@@ -94,7 +90,8 @@ export const ResumePage: React.FC = () => {
     try {
       await deleteResume(resumeToDelete.id);
       await queryClient.invalidateQueries({ queryKey: ["resumes"] });
-      setToastMessage(
+      toast.success(
+        "Resume deleted",
         `Deleted ${resumeToDelete.fileName || resumeToDelete.title || "resume"}.`,
       );
       if (modalResume?.id === resumeToDelete.id) {
@@ -102,7 +99,7 @@ export const ResumePage: React.FC = () => {
       }
       setResumeToDelete(null);
     } catch {
-      setToastMessage("Could not delete resume. Please try again.");
+      toast.error("Delete failed", "Could not delete resume. Please try again.");
       setResumeToDelete(null);
     } finally {
       setIsDeleting(false);
@@ -161,15 +158,6 @@ export const ResumePage: React.FC = () => {
           </Button>
         }
       />
-
-      {toastMessage && (
-        <Toast
-          tone="success"
-          title="Resume updated"
-          description={toastMessage}
-          onDismiss={() => setToastMessage(null)}
-        />
-      )}
 
       {/* 1. Upload Area */}
       <ResumeUploader

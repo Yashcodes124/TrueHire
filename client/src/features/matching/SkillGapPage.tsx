@@ -9,12 +9,12 @@ import {
   Clock,
   Code2,
   Compass,
+  Edit3,
   ExternalLink,
   FileText,
   MessageSquare,
   PlayCircle,
   Plus,
-  Sparkles,
   Target,
   Check,
   FolderGit2,
@@ -54,10 +54,10 @@ import {
   SkillBadge,
   Tabs,
   Textarea,
-  Toast,
   type BadgeTone,
   type SkillReadinessLevel,
 } from "../../components/ui";
+import { useToast } from "../../context/ToastContext";
 
 interface PrioritizedGapItem {
   skill: string;
@@ -99,6 +99,7 @@ export const SkillGapPage: React.FC = () => {
   const { jobId } = useParams<{ jobId: string }>();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const toast = useToast();
 
   const queryResumeId = searchParams.get("resumeId");
   const initialFocusSkill = searchParams.get("focusSkill");
@@ -147,9 +148,6 @@ export const SkillGapPage: React.FC = () => {
   const [syncProofToResume, setSyncProofToResume] = useState(true);
   const [isSubmittingProof, setIsSubmittingProof] = useState(false);
   const [proofError, setProofError] = useState<string | null>(null);
-  const [proofSuccessBanner, setProofSuccessBanner] = useState<string | null>(
-    null,
-  );
 
   const [selectedFocusSkills, setSelectedFocusSkills] = useState<string[]>([]);
   const [customFocusSkill, setCustomFocusSkill] = useState("");
@@ -419,8 +417,9 @@ export const SkillGapPage: React.FC = () => {
           ? ` Role match recalculated: ${previousScore}% → ${newScore}% (+${Math.max(0, newScore - previousScore)}%).`
           : " Readiness profile recalculated.";
 
-      setProofSuccessBanner(
-        `Verified proof recorded for ${selectedGapItem.skill}!${scoreDeltaText}`,
+      toast.success(
+        "Preparation-to-proof loop updated",
+        `Verified proof recorded for ${selectedGapItem.skill}.${scoreDeltaText}`,
       );
       setProofTitle("");
       setProofUrl("");
@@ -595,7 +594,7 @@ export const SkillGapPage: React.FC = () => {
                     }`,
                   )
                 }
-                leftIcon={<Sparkles className="h-4 w-4 text-primary" />}
+                leftIcon={<Edit3 className="h-4 w-4 text-primary" />}
               >
                 Tailor resume
               </Button>
@@ -635,14 +634,6 @@ export const SkillGapPage: React.FC = () => {
         />
       ) : (
         <>
-          {proofSuccessBanner && (
-            <Toast
-              tone="success"
-              title="Preparation-to-Proof Loop Updated"
-              description={proofSuccessBanner}
-              onDismiss={() => setProofSuccessBanner(null)}
-            />
-          )}
           {/* Mode Switcher: Role Skill Gaps vs. Cross-Job Skill Gaps Overview */}
           <Tabs
             activeTab={activeViewTab}
@@ -650,12 +641,12 @@ export const SkillGapPage: React.FC = () => {
             items={[
               {
                 id: "role",
-                label: `Role Skill Gaps (${roleGapQueue.length})`,
+                label: "Role Skill Gaps",
                 count: roleGapQueue.length,
               },
               {
                 id: "overview",
-                label: `Skill Gaps Overview Across Saved Jobs (${overviewGapQueue.length})`,
+                label: "Across Saved Jobs",
                 count: overviewGapQueue.length,
               },
             ]}
@@ -751,11 +742,20 @@ export const SkillGapPage: React.FC = () => {
                                     ? "job requires this"
                                     : "jobs require this"}
                                 </Badge>
-                                <SkillBadge
-                                  skill={item.skill}
-                                  level={item.statusLevel}
-                                  meta={item.currentStatusLabel}
-                                />
+                                <Badge
+                                  tone={
+                                    item.statusLevel === "VERIFIED"
+                                      ? "success"
+                                      : item.statusLevel === "WEAK"
+                                        ? "danger"
+                                        : item.statusLevel === "EXTRACTED"
+                                          ? "primary"
+                                          : "neutral"
+                                  }
+                                  size="sm"
+                                >
+                                  {item.currentStatusLabel}
+                                </Badge>
                               </div>
 
                               <Button

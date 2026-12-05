@@ -38,9 +38,9 @@ import {
   Skeleton,
   SkillBadge,
   Textarea,
-  Toast,
   type BadgeTone,
 } from "../../components/ui";
+import { useToast } from "../../context/ToastContext";
 
 const PIPELINE_COLUMNS: {
   status: ApplicationStatus;
@@ -118,6 +118,7 @@ const appendStatusHistory = (appId: string, newStatus: ApplicationStatus) => {
 export const TrackerPage: React.FC = () => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const toast = useToast();
 
   const {
     data: applicationsData,
@@ -137,7 +138,6 @@ export const TrackerPage: React.FC = () => {
   const [showEmptyStages, setShowEmptyStages] = useState<boolean>(false);
 
   const [updatingId, setUpdatingId] = useState<string | null>(null);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   // Application Detail Drawer State
   const [selectedApp, setSelectedApp] = useState<Application | null>(null);
@@ -252,11 +252,15 @@ export const TrackerPage: React.FC = () => {
         setStatusHistory(readStatusHistory(updatedApp));
       }
 
-      setToastMessage(
+      toast.success(
+        "Stage updated",
         `Moved ${app.job.title} at ${app.job.company} to ${nextStatus}.`,
       );
     } catch {
-      setToastMessage("Could not update application status. Please try again.");
+      toast.error(
+        "Update failed",
+        "Could not update application status. Please try again.",
+      );
     } finally {
       setUpdatingId(null);
     }
@@ -271,12 +275,14 @@ export const TrackerPage: React.FC = () => {
       if (selectedApp?.id === appToRemove.id) {
         setSelectedApp(null);
       }
-      setToastMessage(
+      toast.info(
+        "Application removed",
         `Removed ${appToRemove.job.title} from your application pipeline.`,
       );
       setAppToRemove(null);
     } catch {
-      setToastMessage(
+      toast.error(
+        "Removal failed",
         "Could not remove application from pipeline. Please try again.",
       );
       setAppToRemove(null);
@@ -310,9 +316,15 @@ export const TrackerPage: React.FC = () => {
       await trackerApi.createApplication(selectedJobIdToAdd);
       await queryClient.invalidateQueries({ queryKey: ["applications"] });
       setAddModalOpen(false);
-      setToastMessage("Added opportunity to your application pipeline.");
+      toast.success(
+        "Application added",
+        "Added opportunity to your application pipeline.",
+      );
     } catch {
-      setToastMessage("This job is already in your application tracker.");
+      toast.info(
+        "Already tracked",
+        "This job is already in your application tracker.",
+      );
       setAddModalOpen(false);
     } finally {
       setIsAddingApp(false);
@@ -490,15 +502,6 @@ export const TrackerPage: React.FC = () => {
         }
       />
 
-      {toastMessage && (
-        <Toast
-          tone="success"
-          title="Pipeline updated"
-          description={toastMessage}
-          onDismiss={() => setToastMessage(null)}
-        />
-      )}
-
       {isError && (
         <ErrorState
           title="Unable to load applications"
@@ -648,7 +651,7 @@ export const TrackerPage: React.FC = () => {
               <SectionCard
                 key={column.status}
                 eyebrow="Pipeline Stage"
-                title={`${column.label} (${colApps.length})`}
+                title={column.label}
                 action={
                   <Badge tone={column.tone} size="sm">
                     {colApps.length} {colApps.length === 1 ? "role" : "roles"}

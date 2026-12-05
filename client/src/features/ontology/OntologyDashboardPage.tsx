@@ -7,12 +7,13 @@ import {
   GitBranch,
   RefreshCw,
   ShieldCheck,
-  Sparkles,
+  Target,
   X,
 } from "lucide-react";
 import { apiClient } from "../../lib/api-client";
 import { useAuth } from "../auth/useAuth";
 import { ContentContainer, PageHeader } from "../../components/layout";
+import { useToast } from "../../context/ToastContext";
 import {
   Badge,
   Button,
@@ -25,7 +26,6 @@ import {
   Select,
   Skeleton,
   Tabs,
-  Toast,
 } from "../../components/ui";
 
 interface FamilyStat {
@@ -110,6 +110,7 @@ interface OntologyDashboardData {
 
 export const OntologyDashboardPage: React.FC = () => {
   const { user } = useAuth();
+  const toast = useToast();
   const isAdmin = user?.role === "ADMIN";
   const [data, setData] = useState<OntologyDashboardData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -117,7 +118,6 @@ export const OntologyDashboardPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<string>("quality");
   const [selectedFamily, setSelectedFamily] = useState<string>("ALL");
   const [catalogSearch, setCatalogSearch] = useState<string>("");
-  const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [aliasTargetByToken, setAliasTargetByToken] = useState<
     Record<string, string>
   >({});
@@ -159,7 +159,8 @@ export const OntologyDashboardPage: React.FC = () => {
         targetCanonical,
         family,
       });
-      setToastMsg(
+      toast.success(
+        "Ontology updated",
         action === "APPROVE_CANONICAL"
           ? `Approved "${token}" as a canonical skill in the ontology.`
           : action === "MAP_ALIAS"
@@ -168,9 +169,10 @@ export const OntologyDashboardPage: React.FC = () => {
       );
       await loadDashboard();
     } catch (err: unknown) {
-      setError(
-        err instanceof Error ? err.message : "Failed to resolve review item.",
-      );
+      const msg =
+        err instanceof Error ? err.message : "Failed to resolve review item.";
+      setError(msg);
+      toast.error("Action failed", msg);
     }
   };
 
@@ -205,15 +207,6 @@ export const OntologyDashboardPage: React.FC = () => {
           </Button>
         }
       />
-
-      {toastMsg && (
-        <Toast
-          tone="success"
-          title="Ontology updated"
-          description={toastMsg}
-          onDismiss={() => setToastMsg(null)}
-        />
-      )}
 
       {error && (
         <ErrorState
@@ -256,7 +249,7 @@ export const OntologyDashboardPage: React.FC = () => {
                 <span className="text-xs font-medium text-content-secondary">
                   JD Extraction Accuracy (F1)
                 </span>
-                <Sparkles className="h-4 w-4 text-status-success" />
+                <Target className="h-4 w-4 text-status-success" />
               </div>
               <p className="text-2xl font-semibold text-status-success tabular-nums">
                 {data.extractionBenchmark.f1Pct}%
@@ -311,17 +304,18 @@ export const OntologyDashboardPage: React.FC = () => {
               },
               {
                 id: "review",
-                label: `Unrecognized Skill Review Queue (${data.summary.pendingReviewCount})`,
+                label: "Unrecognized Skill Review Queue",
                 count: data.summary.pendingReviewCount,
               },
               {
                 id: "insufficient",
-                label: `INSUFFICIENT_DATA Audit (${data.summary.insufficientDataCount})`,
+                label: "INSUFFICIENT_DATA Audit",
                 count: data.summary.insufficientDataCount,
               },
               {
                 id: "explorer",
-                label: `9-Family Ontology & Prerequisites (${data.summary.totalCanonicalSkills})`,
+                label: "9-Family Ontology & Prerequisites",
+                count: data.summary.totalCanonicalSkills,
               },
             ]}
           />

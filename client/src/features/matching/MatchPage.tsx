@@ -5,8 +5,8 @@ import {
   Bookmark,
   BookmarkCheck,
   Briefcase,
+  Edit3,
   FileText,
-  Sparkles,
 } from "lucide-react";
 import { calculateJobMatch } from "./matchingApi";
 import type { MatchResult as MatchResultType } from "./types";
@@ -31,13 +31,14 @@ import {
   EmptyState,
   ErrorState,
   Skeleton,
-  Toast,
 } from "../../components/ui";
+import { useToast } from "../../context/ToastContext";
 
 export const MatchPage: React.FC = () => {
   const { jobId } = useParams<{ jobId: string }>();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const toast = useToast();
   const queryResumeId = searchParams.get("resumeId");
 
   const { data: resumes, isLoading: resumesLoading } = useResumes();
@@ -58,7 +59,6 @@ export const MatchPage: React.FC = () => {
   const [isSaved, setIsSaved] = useState(false);
   const [isSavingJob, setIsSavingJob] = useState(false);
   const [isAddingTracker, setIsAddingTracker] = useState(false);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   // Load job metadata & saved state
   useEffect(() => {
@@ -160,14 +160,14 @@ export const MatchPage: React.FC = () => {
       if (isSaved) {
         await unsaveJob(jobId);
         setIsSaved(false);
-        setToastMessage("Removed job from Saved Jobs.");
+        toast.info("Removed from saved jobs");
       } else {
         await saveJob(jobId);
         setIsSaved(true);
-        setToastMessage("Saved job for comparison and interview prep.");
+        toast.success("Job saved", "Bookmarked for comparison and interview prep.");
       }
     } catch {
-      setToastMessage("Could not update saved status.");
+      toast.error("Action failed", "Could not update saved status.");
     } finally {
       setIsSavingJob(false);
     }
@@ -178,9 +178,9 @@ export const MatchPage: React.FC = () => {
     try {
       setIsAddingTracker(true);
       await createApplication(jobId);
-      setToastMessage("Added role to your Application Tracker.");
+      toast.success("Added to tracker", "Role added to your Application Tracker.");
     } catch {
-      setToastMessage("Role is already tracked in your pipeline.");
+      toast.info("Already tracked", "Role is already tracked in your pipeline.");
     } finally {
       setIsAddingTracker(false);
     }
@@ -244,7 +244,7 @@ export const MatchPage: React.FC = () => {
                   }`,
                 )
               }
-              leftIcon={<Sparkles className="h-4 w-4 text-primary" />}
+              leftIcon={<Edit3 className="h-4 w-4 text-primary" />}
             >
               Tailor application
             </Button>
@@ -277,15 +277,6 @@ export const MatchPage: React.FC = () => {
           </>
         }
       />
-
-      {toastMessage && (
-        <Toast
-          tone="success"
-          title="Workspace updated"
-          description={toastMessage}
-          onDismiss={() => setToastMessage(null)}
-        />
-      )}
 
       {/* Resume Context Strip */}
       {activeResume && (

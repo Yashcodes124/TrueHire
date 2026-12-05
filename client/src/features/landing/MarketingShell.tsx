@@ -1,10 +1,11 @@
-import React from "react";
+import React, { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { ArrowRight, Mail } from "lucide-react";
+import { ArrowRight, Mail, Menu } from "lucide-react";
 import { useAuth } from "../auth/useAuth";
 import { ContentContainer } from "../../components/layout";
 import {
   Button,
+  Drawer,
   ScrollProgressBar,
   Skeleton,
   ThemeToggle,
@@ -18,14 +19,15 @@ export const SUPPORT_EMAIL = "support@truehire.dev";
 
 /**
  * Shared marketing frame for the Landing Page and Support/Contact page:
- * - Centered rounded container sitting cleanly inside a subtle outer viewport mat
- * - Floating, pill-shaped frosted navbar with TrueHire brand on left and links/actions on right
- * - Seamless unified canvas (no hard horizontal bands) and full multi-column website footer
+ * - Centered architectural container inside a subtle outer viewport mat
+ * - Frosted sticky header with responsive mobile navigation drawer
+ * - Seamless unified canvas and multi-column footer
  */
 export const MarketingShell: React.FC<MarketingShellProps> = ({ children }) => {
   const { user, isAuthenticated, isLoading } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const isHome = location.pathname === "/";
 
   const sectionHref = (hash: string) => (isHome ? hash : `/${hash}`);
@@ -36,25 +38,25 @@ export const MarketingShell: React.FC<MarketingShellProps> = ({ children }) => {
 
       {/* Centered Rounded Page Container */}
       <div className="relative mx-auto max-w-[1380px] overflow-x-clip rounded-2xl border border-border/80 bg-canvas shadow-elevated theme-surface-transition sm:rounded-3xl">
-        {/* Floating Pill Navbar */}
+        {/* Sticky Architectural Header */}
         <div className="sticky top-3 z-40 px-2.5 pt-3 sm:top-5 sm:px-6 sm:pt-5">
           <header
             aria-label="Primary navigation"
-            className="mx-auto flex h-12 max-w-[1160px] items-center justify-between gap-2 rounded-full border border-border-strong/70 bg-surface/85 px-2.5 shadow-md backdrop-blur-xl theme-surface-transition sm:h-14 sm:gap-3 sm:px-4"
+            className="mx-auto flex h-14 max-w-[1160px] items-center justify-between gap-2 rounded-card border border-border-strong/70 bg-surface/90 px-3 shadow-card backdrop-blur-xl theme-surface-transition sm:gap-3 sm:px-4"
           >
             {/* Left: Brand Lockup */}
             <Link
               to="/"
-              className="flex shrink-0 items-center gap-2 rounded-full pl-1 pr-1.5 font-display text-[15px] font-bold tracking-tight text-content-heading whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:gap-2.5 sm:pr-2"
+              className="flex shrink-0 items-center gap-2 rounded-sm pl-0.5 pr-1.5 font-display text-[15px] font-bold tracking-tight text-content-heading whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:gap-2.5 sm:pr-2"
             >
-              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary font-mono text-[11px] font-semibold text-primary-foreground shadow-xs">
+              <span className="flex h-7 w-7 items-center justify-center rounded-sm bg-primary font-mono text-[11px] font-semibold text-primary-foreground shadow-xs">
                 TH
               </span>
               <span>TrueHire</span>
             </Link>
 
-            {/* Right: Navigation Links + Actions inside the same pill */}
-            <div className="flex min-w-0 items-center gap-1 sm:gap-3 lg:gap-5">
+            {/* Right: Navigation Links + Actions */}
+            <div className="flex min-w-0 items-center gap-1.5 sm:gap-3 lg:gap-5">
               <nav
                 aria-label="Site sections"
                 className="hidden items-center gap-5 text-[13.5px] font-medium text-content-secondary md:flex"
@@ -94,21 +96,18 @@ export const MarketingShell: React.FC<MarketingShellProps> = ({ children }) => {
                 className="hidden h-4 w-px bg-border md:block"
               />
 
-              <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-                <ThemeToggle
-                  variant="compact"
-                  className="!rounded-full"
-                />
+              <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+                <ThemeToggle variant="compact" />
 
                 {isLoading ? (
-                  <Skeleton className="h-8 w-24 rounded-full" />
+                  <Skeleton className="h-8 w-24 rounded-input" />
                 ) : isAuthenticated || user ? (
                   <>
                     <Button
                       variant="ghost"
                       size="sm"
                       onClick={() => navigate("/jobs")}
-                      className="hidden !rounded-full sm:inline-flex"
+                      className="hidden sm:inline-flex"
                     >
                       Explore Jobs
                     </Button>
@@ -116,7 +115,6 @@ export const MarketingShell: React.FC<MarketingShellProps> = ({ children }) => {
                       variant="primary"
                       size="sm"
                       onClick={() => navigate("/dashboard")}
-                      className="!rounded-full px-3.5 sm:px-4"
                       rightIcon={<ArrowRight className="h-3.5 w-3.5" />}
                     >
                       Dashboard
@@ -128,7 +126,7 @@ export const MarketingShell: React.FC<MarketingShellProps> = ({ children }) => {
                       variant="ghost"
                       size="sm"
                       onClick={() => navigate("/login")}
-                      className="!rounded-full px-2.5 text-xs sm:px-3.5 sm:text-sm"
+                      className="hidden sm:inline-flex"
                     >
                       Sign in
                     </Button>
@@ -136,7 +134,6 @@ export const MarketingShell: React.FC<MarketingShellProps> = ({ children }) => {
                       variant="primary"
                       size="sm"
                       onClick={() => navigate("/register")}
-                      className="!rounded-full px-3.5 text-xs sm:px-4 sm:text-sm"
                       rightIcon={
                         <ArrowRight className="hidden h-3.5 w-3.5 sm:inline-block" />
                       }
@@ -145,16 +142,143 @@ export const MarketingShell: React.FC<MarketingShellProps> = ({ children }) => {
                     </Button>
                   </>
                 )}
+
+                <button
+                  type="button"
+                  onClick={() => setMobileMenuOpen(true)}
+                  aria-label="Open navigation menu"
+                  aria-expanded={mobileMenuOpen}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-sm border border-border bg-surface text-content-body hover:bg-muted hover:text-content-heading focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary md:hidden"
+                >
+                  <Menu className="h-4 w-4" aria-hidden="true" />
+                </button>
               </div>
             </div>
           </header>
         </div>
 
+        {/* Mobile Navigation Drawer */}
+        <Drawer
+          open={mobileMenuOpen}
+          onClose={() => setMobileMenuOpen(false)}
+          side="right"
+          widthClassName="max-w-xs"
+          title="TrueHire"
+          description="Evidence-based interview readiness"
+          footer={
+            <div className="w-full space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-content-secondary">
+                  Theme
+                </span>
+                <ThemeToggle variant="segmented" />
+              </div>
+              <div className="flex flex-col gap-2 border-t border-border pt-3">
+                {isAuthenticated || user ? (
+                  <>
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      fullWidth
+                      onClick={() => {
+                        setMobileMenuOpen(false);
+                        navigate("/dashboard");
+                      }}
+                      rightIcon={<ArrowRight className="h-3.5 w-3.5" />}
+                    >
+                      Open Dashboard
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      fullWidth
+                      onClick={() => {
+                        setMobileMenuOpen(false);
+                        navigate("/jobs");
+                      }}
+                    >
+                      Explore Jobs
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      fullWidth
+                      onClick={() => {
+                        setMobileMenuOpen(false);
+                        navigate("/register");
+                      }}
+                      rightIcon={<ArrowRight className="h-3.5 w-3.5" />}
+                    >
+                      Get started
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      fullWidth
+                      onClick={() => {
+                        setMobileMenuOpen(false);
+                        navigate("/login");
+                      }}
+                    >
+                      Sign in
+                    </Button>
+                  </>
+                )}
+              </div>
+            </div>
+          }
+        >
+          <nav aria-label="Mobile site navigation" className="space-y-1">
+            <a
+              href={sectionHref("#workspace-preview")}
+              onClick={() => setMobileMenuOpen(false)}
+              className="block rounded-input px-3 py-2.5 text-sm font-medium text-content-body hover:bg-muted hover:text-content-heading"
+            >
+              Workspace preview
+            </a>
+            <a
+              href={sectionHref("#how-it-works")}
+              onClick={() => setMobileMenuOpen(false)}
+              className="block rounded-input px-3 py-2.5 text-sm font-medium text-content-body hover:bg-muted hover:text-content-heading"
+            >
+              How it works
+            </a>
+            <a
+              href={sectionHref("#features")}
+              onClick={() => setMobileMenuOpen(false)}
+              className="block rounded-input px-3 py-2.5 text-sm font-medium text-content-body hover:bg-muted hover:text-content-heading"
+            >
+              Capabilities
+            </a>
+            <Link
+              to="/jobs"
+              onClick={() => setMobileMenuOpen(false)}
+              className="block rounded-input px-3 py-2.5 text-sm font-medium text-content-body hover:bg-muted hover:text-content-heading"
+            >
+              Verified jobs
+            </Link>
+            <Link
+              to="/support"
+              onClick={() => setMobileMenuOpen(false)}
+              className={`block rounded-input px-3 py-2.5 text-sm font-medium ${
+                location.pathname === "/support"
+                  ? "bg-primary-soft text-primary font-semibold"
+                  : "text-content-body hover:bg-muted hover:text-content-heading"
+              }`}
+            >
+              Support &amp; contact
+            </Link>
+          </nav>
+        </Drawer>
+
         {/* Page Main Content */}
         <main>{children}</main>
 
         {/* Full Website Multi-Column Footer */}
-        <footer className="mt-10 bg-surface/50 pt-14 pb-10 theme-surface-transition">
+        <footer className="mt-10 border-t border-border/60 bg-surface/50 pt-14 pb-10 theme-surface-transition">
           <ContentContainer
             size="xl"
             padded={false}
@@ -167,7 +291,7 @@ export const MarketingShell: React.FC<MarketingShellProps> = ({ children }) => {
                   to="/"
                   className="inline-flex items-center gap-2.5 font-display text-base font-bold tracking-tight text-content-heading"
                 >
-                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary font-mono text-[11px] font-semibold text-primary-foreground">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-sm bg-primary font-mono text-[11px] font-semibold text-primary-foreground">
                     TH
                   </span>
                   <span>TrueHire</span>

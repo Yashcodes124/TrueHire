@@ -37,22 +37,30 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
 
   const entries = useMemo<CommandEntry[]>(() => {
     const nextTheme = theme === "dark" ? THEME_REGISTRY.swiss : THEME_REGISTRY.dark;
+    const groupOrder: Record<string, number> = {
+      workspace: 0,
+      pipeline: 1,
+      account: 2,
+    };
     const navEntries: CommandEntry[] = NAV_ITEMS.filter(
       (item) => !item.adminOnly || isAdmin,
-    ).map((item) => ({
-      id: `nav-${item.path}`,
-      label: item.label,
-      description: `Go to ${item.label}`,
-      path: item.path,
-      group:
-        item.group === "workspace"
-          ? "Workspace"
-          : item.group === "pipeline"
-            ? "Job Pipeline"
-            : "Account",
-      keywords: `${item.label} ${item.path} ${item.group}`,
-      icon: item.icon,
-    }));
+    )
+      .slice()
+      .sort((a, b) => (groupOrder[a.group] ?? 9) - (groupOrder[b.group] ?? 9))
+      .map((item) => ({
+        id: `nav-${item.path}`,
+        label: item.label,
+        description: `Go to ${item.label}`,
+        path: item.path,
+        group:
+          item.group === "workspace"
+            ? "Workspace"
+            : item.group === "pipeline"
+              ? "Job Pipeline"
+              : "Account",
+        keywords: `${item.label} ${item.path} ${item.group}`,
+        icon: item.icon,
+      }));
 
     navEntries.push({
       id: "action-toggle-theme",
@@ -89,11 +97,15 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
   }, [entries, query]);
 
   useEffect(() => {
-    if (open) {
-      setQuery("");
-      setSelectedIndex(0);
-      requestAnimationFrame(() => inputRef.current?.focus());
-    }
+    if (!open) return;
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    setQuery("");
+    setSelectedIndex(0);
+    const rafId = window.requestAnimationFrame(() => inputRef.current?.focus());
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      previouslyFocused?.focus?.();
+    };
   }, [open]);
 
   useEffect(() => {
@@ -145,6 +157,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label="Quick navigation command palette"
+      data-lenis-prevent
       onClick={onClose}
     >
       <motion.div
@@ -167,7 +180,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Jump to a workspace page or action..."
             aria-label="Search workspace pages"
-            className="w-full bg-transparent text-sm text-content-heading placeholder:text-content-secondary outline-none"
+            className="w-full border-0 bg-transparent px-0 py-0 text-sm text-content-heading placeholder:text-content-secondary outline-none focus-visible:outline-none"
           />
           <button
             type="button"
@@ -179,7 +192,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
           </button>
         </div>
 
-        <div className="max-h-80 overflow-y-auto p-2">
+        <div className="max-h-80 overflow-y-auto p-2" data-lenis-prevent>
           {filtered.length === 0 ? (
             <p className="px-3 py-8 text-center text-xs text-content-secondary">
               No matching pages for "{query}".

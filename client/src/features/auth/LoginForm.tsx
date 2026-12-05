@@ -2,13 +2,13 @@ import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { Eye, EyeOff, Lock, Mail } from "lucide-react";
 import { useAuth } from "./useAuth";
+import { useToast } from "../../context/ToastContext";
 import {
   Button,
   Card,
   Checkbox,
   ErrorState,
   Input,
-  Toast,
 } from "../../components/ui";
 
 export interface LoginFormProps {
@@ -21,6 +21,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
   onSwitchToRegister,
 }) => {
   const auth = useAuth();
+  const toast = useToast();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -32,7 +33,6 @@ export const LoginForm: React.FC<LoginFormProps> = ({
   }>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [loginSuccess, setLoginSuccess] = useState(false);
 
   const validate = (): boolean => {
     const nextErrors: { email?: string; password?: string } = {};
@@ -66,7 +66,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
       } else {
         await loginFn({ email: email.trim(), password });
       }
-      setLoginSuccess(true);
+      toast.success("Signed in", "Loading your readiness workspace...");
       onSuccess?.();
     } catch (err: unknown) {
       const message =
@@ -84,14 +84,6 @@ export const LoginForm: React.FC<LoginFormProps> = ({
 
   return (
     <div className="w-full max-w-md space-y-4">
-      {loginSuccess && (
-        <Toast
-          tone="success"
-          title="Signed in"
-          description="Loading your readiness workspace..."
-        />
-      )}
-
       <Card padding="lg" className="space-y-6">
         <div className="space-y-1.5">
           <h1 className="text-xl font-semibold tracking-tight text-content-heading sm:text-2xl">

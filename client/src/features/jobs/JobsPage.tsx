@@ -8,14 +8,13 @@ import {
   ExternalLink,
   RotateCcw,
   Building2,
-  X,
   ChevronLeft,
   ChevronRight,
   ArrowUpRight,
   RefreshCw,
   PlusCircle,
   Globe,
-  CheckCircle2,
+  Briefcase,
 } from "lucide-react";
 import {
   fetchSavedJobs,
@@ -35,6 +34,21 @@ import {
   getSafeExternalUrl,
   sanitizeJobDescriptionHtml,
 } from "../../lib/sanitize";
+import { ContentContainer, PageHeader } from "../../components/layout";
+import {
+  Badge,
+  Button,
+  Card,
+  Drawer,
+  EmptyState,
+  ErrorState,
+  Input,
+  Modal,
+  Select,
+  Skeleton,
+  Tabs,
+  Textarea,
+} from "../../components/ui";
 
 const JOBS_PER_PAGE = 12;
 
@@ -60,7 +74,6 @@ export const JobsPage: React.FC = () => {
   const [isTracking, setIsTracking] = useState(false);
 
   const [isSyncing, setIsSyncing] = useState(false);
-  const [syncBanner, setSyncBanner] = useState<string | null>(null);
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   const [syncHealth, setSyncHealth] = useState<SyncHealth | null>(null);
   const [importForm, setImportForm] = useState({
@@ -115,14 +128,10 @@ export const JobsPage: React.FC = () => {
         totalSaved: syncRes.totalSaved,
         totalDeactivated: syncRes.totalDeactivated,
       });
-      setSyncBanner(
-        `Sync complete: ${syncRes.totalSaved} roles added/updated, ${syncRes.totalDeactivated} stale listings deactivated.`,
-      );
       toast.success(
         "Verified jobs synced",
-        `${syncRes.totalSaved} roles updated · ${syncRes.totalDeactivated} stale removed.`,
+        `${syncRes.totalSaved} roles added/updated · ${syncRes.totalDeactivated} stale listings deactivated.`,
       );
-      setTimeout(() => setSyncBanner(null), 6000);
     } catch (err) {
       const msg =
         err instanceof Error ? err.message : "Failed to sync verified jobs.";
@@ -277,14 +286,14 @@ export const JobsPage: React.FC = () => {
       if (!existing) {
         map.set(key, {
           ...job,
-          duplicateSources: [job.source || "GREENHOUSE"],
+          duplicateSources: [job.source || "ATS"],
         });
       } else {
         dupes++;
         const mergedSources = Array.from(
           new Set([
             ...(existing.duplicateSources ?? []),
-            job.source || "GREENHOUSE",
+            job.source || "ATS",
           ]),
         );
         const newer =
@@ -408,129 +417,112 @@ export const JobsPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-canvas text-content-body theme-surface-transition">
-
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-        {/* 1. Page Header */}
-        <header className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-border pb-6">
-          <div>
-            <p className="font-mono text-xs font-semibold uppercase tracking-wider text-primary">
-              Verified Job Discovery
-            </p>
-            <h1 className="mt-1 font-display text-2xl font-semibold tracking-tight text-content-heading sm:text-3xl">
-              Explore Jobs
-            </h1>
-            <p className="mt-1 text-sm text-content-secondary">
-              Browse verified engineering roles from public company job boards.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2.5">
-            <button
-              type="button"
+    <ContentContainer size="xl" className="space-y-5">
+      {/* 1. Page Header */}
+      <PageHeader
+        eyebrow="Verified Job Discovery"
+        title="Explore Jobs"
+        description="Browse verified engineering roles from official Greenhouse, Lever, and Ashby job boards."
+        primaryAction={
+          <Button
+            variant="primary"
+            onClick={() => setIsImportModalOpen(true)}
+            leftIcon={<PlusCircle className="h-4 w-4" />}
+          >
+            Analyze external job
+          </Button>
+        }
+        secondaryActions={
+          <>
+            <Button
+              variant="outline"
               onClick={() => void loadJobs()}
               disabled={isLoading}
-              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-border bg-surface px-3.5 py-2 text-xs font-medium text-content-body transition-all duration-150 hover:border-border-strong hover:bg-muted hover:text-content-heading disabled:opacity-50"
-            >
-              <RefreshCw
-                className={`h-3.5 w-3.5 text-primary ${
-                  isLoading ? "animate-spin" : ""
-                }`}
-              />
-              <span>{isLoading ? "Refreshing..." : "Refresh listings"}</span>
-            </button>
-
-            {user?.role === "ADMIN" && (
-              <button
-                type="button"
-                onClick={() => void handleSyncVerifiedJobs()}
-                disabled={isSyncing}
-                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-border bg-surface px-3.5 py-2 text-xs font-medium text-content-body transition-all duration-150 hover:border-border-strong hover:bg-muted hover:text-content-heading disabled:opacity-50"
-              >
+              leftIcon={
                 <RefreshCw
                   className={`h-3.5 w-3.5 text-primary ${
-                    isSyncing ? "animate-spin" : ""
+                    isLoading ? "animate-spin" : ""
                   }`}
                 />
-                <span>{isSyncing ? "Syncing..." : "Sync Greenhouse"}</span>
-              </button>
+              }
+            >
+              {isLoading ? "Refreshing..." : "Refresh listings"}
+            </Button>
+
+            {user?.role === "ADMIN" && (
+              <Button
+                variant="outline"
+                onClick={() => void handleSyncVerifiedJobs()}
+                disabled={isSyncing}
+                leftIcon={
+                  <RefreshCw
+                    className={`h-3.5 w-3.5 text-primary ${
+                      isSyncing ? "animate-spin" : ""
+                    }`}
+                  />
+                }
+              >
+                {isSyncing ? "Syncing..." : "Sync ATS boards"}
+              </Button>
             )}
 
-            <button
-              type="button"
-              onClick={() => setIsImportModalOpen(true)}
-              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-primary px-3.5 py-2 text-xs font-medium text-primary-foreground shadow-sm transition-all duration-150 hover:bg-primary-hover active:scale-[0.98]"
+            <Button
+              variant="outline"
+              onClick={() => navigate("/saved-jobs")}
+              leftIcon={<BookmarkCheck className="h-3.5 w-3.5 text-primary" />}
             >
-              <PlusCircle className="h-3.5 w-3.5" />
-              <span>Analyze external job</span>
-            </button>
+              Saved ({savedJobIds.size})
+            </Button>
+          </>
+        }
+      />
 
-            <Link
-              to="/saved-jobs"
-              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-border bg-surface px-3.5 py-2 text-xs font-medium text-content-body transition-all duration-150 hover:border-border-strong hover:bg-muted hover:text-content-heading"
-            >
-              <BookmarkCheck className="h-3.5 w-3.5 text-primary" />
-              <span>Saved ({savedJobIds.size})</span>
-            </Link>
-          </div>
-        </header>
-
-        {/* Sync Health & Source Integrity Indicator */}
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface px-4 py-3 text-xs shadow-card">
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="inline-flex items-center gap-1.5 font-semibold text-status-success">
-              <span className="h-2 w-2 rounded-full bg-status-success" />
-              ATS Sync Health: Operational
-            </span>
-            <span className="text-border-strong">|</span>
-            <span className="text-content-secondary tabular-nums">
-              <strong className="font-semibold text-content-heading">
-                Last sync:
-              </strong>{" "}
-              {formatLastSynced(
-                syncHealth?.lastSuccessfulSyncAt ?? jobs[0]?.lastSyncedAt,
-              )}
-            </span>
-            <span className="text-border-strong">|</span>
-            <span className="text-content-secondary tabular-nums">
-              <strong className="font-semibold text-content-heading">
-                {syncHealth?.totalSaved ?? jobs.length}
-              </strong>{" "}
-              added/updated ·{" "}
-              <strong className="font-semibold text-content-heading">
-                {syncHealth?.totalDeactivated ?? 0}
-              </strong>{" "}
-              deactivated ·{" "}
-              <strong className="font-semibold text-content-heading">
-                {duplicateCount}
-              </strong>{" "}
-              cross-ATS duplicates merged
-            </span>
-          </div>
-          <span className="text-[11px] font-medium text-content-secondary">
-            Sources: Greenhouse · Lever · Ashby · LinkedIn
+      {/* Sync Health & Source Integrity Indicator */}
+      <Card
+        padding="sm"
+        className="flex flex-wrap items-center justify-between gap-3 text-xs"
+      >
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span className="inline-flex items-center gap-1.5 font-semibold text-status-success">
+            <span className="h-2 w-2 rounded-full bg-status-success" />
+            ATS Sync Health: Operational
+          </span>
+          <span className="text-border-strong" aria-hidden="true">
+            |
+          </span>
+          <span className="text-content-secondary tabular-nums">
+            <strong className="font-semibold text-content-heading">
+              Last sync:
+            </strong>{" "}
+            {formatLastSynced(
+              syncHealth?.lastSuccessfulSyncAt ?? jobs[0]?.lastSyncedAt,
+            )}
+          </span>
+          <span className="text-border-strong" aria-hidden="true">
+            |
+          </span>
+          <span className="text-content-secondary tabular-nums">
+            <strong className="font-semibold text-content-heading">
+              {syncHealth?.totalSaved ?? jobs.length}
+            </strong>{" "}
+            added/updated ·{" "}
+            <strong className="font-semibold text-content-heading">
+              {syncHealth?.totalDeactivated ?? 0}
+            </strong>{" "}
+            deactivated ·{" "}
+            <strong className="font-semibold text-content-heading">
+              {duplicateCount}
+            </strong>{" "}
+            cross-ATS duplicates merged
           </span>
         </div>
+        <span className="text-[11px] font-medium text-content-secondary">
+          Sources: Greenhouse · Lever · Ashby · External
+        </span>
+      </Card>
 
-        {syncBanner && (
-          <div className="mb-5 flex items-center justify-between gap-3 rounded-xl border border-status-success-border bg-status-success-soft px-4 py-3 text-xs font-medium text-status-success">
-            <div className="flex items-center gap-2">
-              <CheckCircle2 className="h-4 w-4 shrink-0" />
-              <span>{syncBanner}</span>
-            </div>
-            <button
-              type="button"
-              aria-label="Dismiss notification"
-              onClick={() => setSyncBanner(null)}
-              className="opacity-80 hover:opacity-100"
-            >
-              <X className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
-          </div>
-        )}
-
-        {/* External Job Boards Shortcut */}
-        <div className="mb-5 rounded-xl border border-border bg-surface p-4 shadow-card">
+      {/* External Job Boards Shortcut */}
+      <Card padding="sm">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Globe className="h-4 w-4 text-primary" />
@@ -570,10 +562,13 @@ export const JobsPage: React.FC = () => {
               </a>
             ))}
           </div>
-        </div>
+      </Card>
 
-        {/* 2. Search & Filter Bar */}
-        <div className="mb-4 grid gap-3 rounded-xl border border-border bg-surface p-4 shadow-card md:grid-cols-[1.5fr_1fr_auto_auto]">
+      {/* 2. Search & Filter Bar */}
+      <Card
+        padding="sm"
+        className="grid gap-3 md:grid-cols-[1.5fr_1fr_auto_auto]"
+      >
           <div className="relative">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-content-secondary" />
             <input
@@ -633,11 +628,11 @@ export const JobsPage: React.FC = () => {
             <RotateCcw className="h-3.5 w-3.5" />
             <span>Reset</span>
           </button>
-        </div>
+      </Card>
 
-        {/* Quick Region & Role Pills */}
-        {commonRoleTitles.length > 0 && (
-          <div className="mb-6 space-y-2.5 rounded-xl border border-border bg-surface p-4 shadow-card">
+      {/* Quick Region & Role Filters */}
+      {commonRoleTitles.length > 0 && (
+        <Card padding="sm" className="space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-medium text-content-secondary">
                 Quick filters by role and location
@@ -699,74 +694,73 @@ export const JobsPage: React.FC = () => {
                 );
               })}
             </div>
-          </div>
-        )}
+        </Card>
+      )}
 
-        {/* Status Bar */}
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-xs text-content-secondary">
-          <p className="tabular-nums">
-            Showing {filteredJobs.length}{" "}
-            {filteredJobs.length === 1 ? "role" : "roles"} · Page {safePage} of{" "}
-            {totalPages}
-          </p>
-          {!resumeId && (
-            <Link
-              to="/resume"
-              className="font-medium text-primary hover:underline"
-            >
-              Upload your resume to see requirement coverage for each role →
-            </Link>
-          )}
+      {/* Status Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-content-secondary">
+        <p className="tabular-nums">
+          Showing {filteredJobs.length}{" "}
+          {filteredJobs.length === 1 ? "role" : "roles"} · Page {safePage} of{" "}
+          {totalPages}
+        </p>
+        {!resumeId && (
+          <Link
+            to="/resume"
+            className="font-medium text-primary hover:underline"
+          >
+            Upload your resume to see requirement coverage for each role →
+          </Link>
+        )}
+      </div>
+
+      {error && (
+        <ErrorState
+          title="Unable to load jobs"
+          message={error}
+          onRetry={() => void loadJobs()}
+        />
+      )}
+
+      {isLoading ? (
+        <div className="grid gap-4 md:grid-cols-2" aria-busy="true">
+          {[1, 2, 3, 4, 5, 6].map((n) => (
+            <Skeleton key={n} className="h-44 w-full" />
+          ))}
         </div>
-
-        {error && (
-          <div className="mb-6 rounded-xl border border-status-danger-border bg-status-danger-soft p-4 text-sm text-status-danger">
-            {error}
-          </div>
-        )}
-
-        {isLoading ? (
-          <div className="grid gap-4 md:grid-cols-2">
-            {[1, 2, 3, 4, 5, 6].map((n) => (
-              <div
-                key={n}
-                className="h-40 animate-pulse rounded-xl border border-border bg-surface"
-              />
-            ))}
-          </div>
-        ) : jobs.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-border-strong bg-surface p-12 text-center shadow-card">
-            <p className="text-sm font-medium text-content-heading">
-              No jobs synchronized yet
-            </p>
-            <p className="mt-1 text-xs text-content-secondary">
-              Click "Refresh listings" above to synchronize verified listings
-              from public job boards.
-            </p>
-          </div>
-        ) : filteredJobs.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-border-strong bg-surface p-12 text-center shadow-card">
-            <p className="text-base font-semibold text-content-heading">
-              No jobs match your filters.
-            </p>
-            <p className="mt-1 text-xs text-content-secondary">
-              Try widening your location or experience filters.
-            </p>
-            <button
-              type="button"
+      ) : jobs.length === 0 ? (
+        <EmptyState
+          title="No jobs synchronized yet"
+          description="Refresh listings to synchronize verified engineering roles from public company job boards."
+          icon={<Briefcase className="h-5 w-5" />}
+          action={
+            <Button variant="primary" onClick={() => void loadJobs()}>
+              Refresh listings
+            </Button>
+          }
+        />
+      ) : filteredJobs.length === 0 ? (
+        <EmptyState
+          title="No jobs match your filters"
+          description="Try widening your search query, location, or source filter."
+          icon={<Search className="h-5 w-5" />}
+          action={
+            <Button
+              variant="primary"
+              size="sm"
               onClick={() => {
                 setSearch("");
                 setLocationFilter("");
                 setSourceFilter("ALL");
                 setCurrentPage(1);
               }}
-              className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-xs font-medium text-primary-foreground hover:bg-primary-hover"
+              leftIcon={<RotateCcw className="h-3.5 w-3.5" />}
             >
-              <RotateCcw className="h-3.5 w-3.5" />
-              <span>Clear filters</span>
-            </button>
-          </div>
-        ) : (
+              Clear filters
+            </Button>
+          }
+        />
+      ) : (
           <>
             <div className="grid gap-4 md:grid-cols-2">
               {paginatedJobs.map((job) => (
@@ -843,381 +837,280 @@ export const JobsPage: React.FC = () => {
             )}
           </>
         )}
-      </div>
-
       {/* Modal: Import External Job */}
-      {isImportModalOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-[2px]"
-          onClick={() => !isImporting && setIsImportModalOpen(false)}
-        >
-          <div
-            className="w-full max-w-xl rounded-xl border border-border bg-surface p-6 shadow-elevated"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-start justify-between border-b border-border pb-4">
-              <div>
-                <p className="font-mono text-xs font-semibold uppercase tracking-wider text-primary">
-                  Analyze External Role
-                </p>
-                <h2 className="mt-1 font-display text-lg font-semibold text-content-heading">
-                  Import a Job Description
-                </h2>
-                <p className="mt-0.5 text-xs text-content-secondary">
-                  Paste any job listing to extract required skills, calculate
-                  requirement coverage, and practice a targeted interview.
-                </p>
-              </div>
-              <button
-                type="button"
-                aria-label="Close import modal"
-                onClick={() => setIsImportModalOpen(false)}
-                className="rounded-lg border border-border bg-surface p-1.5 text-content-secondary hover:bg-muted hover:text-content-heading"
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
-              </button>
-            </div>
-
-            {importError && (
-              <div className="mt-4 rounded-lg border border-status-danger-border bg-status-danger-soft p-3 text-xs text-status-danger">
-                {importError}
-              </div>
-            )}
-
-            <form onSubmit={handleImportExternalJob} className="mt-4 space-y-4">
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-content-heading">
-                    Role title *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={importForm.title}
-                    onChange={(e) =>
-                      setImportForm((f) => ({ ...f, title: e.target.value }))
-                    }
-                    placeholder="e.g., Full-Stack Engineer"
-                    className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-xs text-content-heading outline-none focus:border-primary"
-                  />
-                </div>
-
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-content-heading">
-                    Company name *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={importForm.company}
-                    onChange={(e) =>
-                      setImportForm((f) => ({ ...f, company: e.target.value }))
-                    }
-                    placeholder="e.g., Stripe, Razorpay"
-                    className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-xs text-content-heading outline-none focus:border-primary"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-content-heading">
-                    Source
-                  </label>
-                  <select
-                    value={importForm.source}
-                    onChange={(e) =>
-                      setImportForm((f) => ({ ...f, source: e.target.value }))
-                    }
-                    className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-xs text-content-heading outline-none focus:border-primary"
-                  >
-                    <option value="LINKEDIN">LinkedIn</option>
-                    <option value="NAUKRI">Naukri.com</option>
-                    <option value="INDEED">Indeed</option>
-                    <option value="GLASSDOOR">Glassdoor</option>
-                    <option value="WELLFOUND">Wellfound</option>
-                    <option value="GREENHOUSE">Greenhouse</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-content-heading">
-                    Location
-                  </label>
-                  <input
-                    type="text"
-                    value={importForm.location}
-                    onChange={(e) =>
-                      setImportForm((f) => ({ ...f, location: e.target.value }))
-                    }
-                    placeholder="Bengaluru, India"
-                    className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-xs text-content-heading outline-none focus:border-primary"
-                  />
-                </div>
-
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-content-heading">
-                    Job URL (optional)
-                  </label>
-                  <input
-                    type="url"
-                    value={importForm.url}
-                    onChange={(e) =>
-                      setImportForm((f) => ({ ...f, url: e.target.value }))
-                    }
-                    placeholder="https://..."
-                    className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-xs text-content-heading outline-none focus:border-primary"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="mb-1 block text-xs font-medium text-content-heading">
-                  Job description & requirements *
-                </label>
-                <textarea
-                  rows={5}
-                  required
-                  value={importForm.description}
-                  onChange={(e) =>
-                    setImportForm((f) => ({
-                      ...f,
-                      description: e.target.value,
-                    }))
-                  }
-                  placeholder="Paste the full job description here..."
-                  className="w-full resize-none rounded-lg border border-border bg-surface p-3 text-xs leading-relaxed text-content-heading outline-none focus:border-primary"
-                />
-              </div>
-
-              <div className="flex justify-end gap-2.5 border-t border-border pt-4">
-                <button
-                  type="button"
-                  onClick={() => setIsImportModalOpen(false)}
-                  className="rounded-lg border border-border bg-surface px-4 py-2 text-xs font-medium text-content-body hover:bg-muted"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={isImporting}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-5 py-2 text-xs font-medium text-primary-foreground shadow-sm transition hover:bg-primary-hover disabled:opacity-50"
-                >
-                  <span>
-                    {isImporting ? "Analyzing..." : "Save & run match →"}
-                  </span>
-                </button>
-              </div>
-            </form>
+      <Modal
+        open={isImportModalOpen}
+        onClose={() => !isImporting && setIsImportModalOpen(false)}
+        title="Import a Job Description"
+        description="Paste any external job listing to extract required skills, calculate requirement coverage, and practice a targeted interview."
+        size="lg"
+      >
+        {importError && (
+          <div className="mb-4 rounded-input border border-status-danger-border bg-status-danger-soft p-3 text-xs text-status-danger">
+            {importError}
           </div>
-        </div>
-      )}
+        )}
+
+        <form onSubmit={handleImportExternalJob} className="space-y-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <Input
+              label="Role title *"
+              required
+              value={importForm.title}
+              onChange={(e) =>
+                setImportForm((f) => ({ ...f, title: e.target.value }))
+              }
+              placeholder="e.g., Full-Stack Engineer"
+            />
+            <Input
+              label="Company name *"
+              required
+              value={importForm.company}
+              onChange={(e) =>
+                setImportForm((f) => ({ ...f, company: e.target.value }))
+              }
+              placeholder="e.g., Stripe, Razorpay"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <Select
+              label="Source"
+              value={importForm.source}
+              onChange={(e) =>
+                setImportForm((f) => ({ ...f, source: e.target.value }))
+              }
+              options={[
+                { value: "LINKEDIN", label: "LinkedIn" },
+                { value: "NAUKRI", label: "Naukri.com" },
+                { value: "INDEED", label: "Indeed" },
+                { value: "GLASSDOOR", label: "Glassdoor" },
+                { value: "WELLFOUND", label: "Wellfound" },
+                { value: "GREENHOUSE", label: "Greenhouse" },
+              ]}
+            />
+            <Input
+              label="Location"
+              value={importForm.location}
+              onChange={(e) =>
+                setImportForm((f) => ({ ...f, location: e.target.value }))
+              }
+              placeholder="Bengaluru, India"
+            />
+            <Input
+              label="Job URL (optional)"
+              type="url"
+              value={importForm.url}
+              onChange={(e) =>
+                setImportForm((f) => ({ ...f, url: e.target.value }))
+              }
+              placeholder="https://..."
+            />
+          </div>
+
+          <Textarea
+            label="Job description & requirements *"
+            rows={5}
+            required
+            value={importForm.description}
+            onChange={(e) =>
+              setImportForm((f) => ({
+                ...f,
+                description: e.target.value,
+              }))
+            }
+            placeholder="Paste the full job description here..."
+          />
+
+          <div className="flex justify-end gap-2.5 border-t border-border pt-4">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isImporting}
+              onClick={() => setIsImportModalOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" variant="primary" loading={isImporting}>
+              {isImporting ? "Analyzing..." : "Save & run match →"}
+            </Button>
+          </div>
+        </form>
+      </Modal>
 
       {/* 4. Job Detail Drawer */}
-      {activeDrawerJob && (
-        <div
-          className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-[2px]"
-          onClick={() => setActiveDrawerJob(null)}
-        >
-          <aside
-            className="flex h-full w-full max-w-2xl flex-col border-l border-border bg-surface shadow-elevated"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-start justify-between gap-4 border-b border-border p-6">
-              <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-md border border-primary/30 bg-primary-soft px-2 py-0.5 text-xs font-medium text-primary">
-                    {formatJobSourceLabel(activeDrawerJob.source)}
-                  </span>
-                  <span
-                    className={`rounded-md border px-2 py-0.5 text-xs font-medium ${
-                      getJobFreshness(activeDrawerJob).state === "ACTIVE"
-                        ? "border-status-success-border bg-status-success-soft text-status-success"
-                        : getJobFreshness(activeDrawerJob).state ===
-                            "POSSIBLY_STALE"
-                          ? "border-status-warning-border bg-status-warning-soft text-status-warning"
-                          : "border-status-danger-border bg-status-danger-soft text-status-danger"
-                    }`}
-                  >
-                    {getJobFreshness(activeDrawerJob).label}
-                  </span>
-                </div>
-                <h2 className="mt-2 font-display text-xl font-semibold text-content-heading sm:text-2xl">
-                  {activeDrawerJob.title}
-                </h2>
-                <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-content-secondary">
-                  <span className="inline-flex items-center gap-1 font-medium text-content-heading">
-                    <Building2 className="h-3.5 w-3.5 text-primary" />
-                    {activeDrawerJob.company}
-                  </span>
-                  {activeDrawerJob.location && (
-                    <>
-                      <span>·</span>
-                      <span>{activeDrawerJob.location}</span>
-                    </>
-                  )}
-                </div>
-                <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[11px] text-content-secondary tabular-nums">
-                  <span>
-                    Posted: {formatLastSynced(activeDrawerJob.createdAt)}
-                  </span>
-                  <span>·</span>
-                  <span>
-                    Updated: {formatLastSynced(activeDrawerJob.updatedAt)}
-                  </span>
-                  <span>·</span>
-                  <span>
-                    Last synced:{" "}
-                    {formatLastSynced(activeDrawerJob.lastSyncedAt)}
-                  </span>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setActiveDrawerJob(null)}
-                className="rounded-lg border border-border bg-surface p-2 text-content-secondary hover:bg-muted hover:text-content-heading"
-                aria-label="Close job details"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2 border-b border-border bg-muted/60 px-6 py-3.5">
-              <Link
-                to={`/matches/${activeDrawerJob.id}${
-                  resumeId ? `?resumeId=${resumeId}` : ""
-                }`}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-xs font-medium text-primary-foreground shadow-sm transition hover:bg-primary-hover"
-              >
-                <span>Run match</span>
-                <ArrowUpRight className="h-3.5 w-3.5" />
-              </Link>
-
-              <Link
-                to={`/skill-gaps/${activeDrawerJob.id}${
-                  resumeId ? `?resumeId=${resumeId}` : ""
-                }`}
-                className="rounded-lg border border-border bg-surface px-3.5 py-2 text-xs font-medium text-content-body hover:bg-muted hover:text-content-heading"
-              >
-                Start targeted interview
-              </Link>
-
-              <button
-                type="button"
-                onClick={() => void handleToggleSave(activeDrawerJob)}
-                disabled={isSaving}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-2 text-xs font-medium text-content-body hover:bg-muted hover:text-content-heading"
-              >
-                {savedJobIds.has(activeDrawerJob.id) ? (
-                  <BookmarkCheck className="h-3.5 w-3.5 text-primary" />
-                ) : (
-                  <Bookmark className="h-3.5 w-3.5" />
-                )}
-                <span>
-                  {savedJobIds.has(activeDrawerJob.id) ? "Saved" : "Save job"}
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => void handleTrackApplication(activeDrawerJob)}
-                disabled={isTracking}
-                className="rounded-lg border border-border bg-surface px-3 py-2 text-xs font-medium text-content-body hover:bg-muted hover:text-content-heading"
-              >
-                {isTracking ? "Adding..." : "Add to tracker"}
-              </button>
-
-              {getSafeExternalUrl(activeDrawerJob.url) && (
-                <a
-                  href={getSafeExternalUrl(activeDrawerJob.url)!}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="ml-auto inline-flex items-center gap-1 rounded-lg border border-border bg-surface px-3 py-2 text-xs font-medium text-primary hover:bg-primary-soft"
-                >
-                  <span>Apply on company site</span>
-                  <ExternalLink className="h-3 w-3" />
-                </a>
-              )}
-            </div>
-
-            <div className="flex border-b border-border px-6">
-              <button
-                type="button"
-                onClick={() => setDrawerTab("OVERVIEW")}
-                className={`border-b-2 py-3 pr-5 text-xs font-semibold transition-colors ${
-                  drawerTab === "OVERVIEW"
-                    ? "border-primary text-primary"
-                    : "border-transparent text-content-secondary hover:text-content-heading"
-                }`}
-              >
-                Requirements ({activeDrawerJob.requirements.length})
-              </button>
-              <button
-                type="button"
-                onClick={() => setDrawerTab("DESCRIPTION")}
-                className={`border-b-2 px-5 py-3 text-xs font-semibold transition-colors ${
-                  drawerTab === "DESCRIPTION"
-                    ? "border-primary text-primary"
-                    : "border-transparent text-content-secondary hover:text-content-heading"
-                }`}
-              >
-                Full description
-              </button>
-            </div>
-
-            <div className="flex-1 overflow-y-auto p-6">
-              {drawerTab === "OVERVIEW" ? (
-                <div className="space-y-6">
-                  {activeDrawerJob.salaryRange && (
-                    <div className="rounded-lg border border-border bg-muted p-4">
-                      <span className="text-xs font-medium text-content-secondary">
-                        Salary range
-                      </span>
-                      <p className="mt-1 text-sm font-semibold text-content-heading">
-                        {activeDrawerJob.salaryRange}
-                      </p>
-                    </div>
-                  )}
-
-                  <div>
-                    <h3 className="text-sm font-semibold text-content-heading">
-                      Extracted Requirements
-                    </h3>
-                    {activeDrawerJob.requirements.length === 0 ? (
-                      <p className="mt-2 text-xs text-content-secondary">
-                        No structured skill tags were listed on this posting.
-                        Switch to the Full description tab to read the complete
-                        role details.
-                      </p>
+      <Drawer
+        open={Boolean(activeDrawerJob)}
+        onClose={() => setActiveDrawerJob(null)}
+        title={activeDrawerJob?.title ?? "Job Details"}
+        description={
+          activeDrawerJob
+            ? `${activeDrawerJob.company}${
+                activeDrawerJob.location ? ` · ${activeDrawerJob.location}` : ""
+              } · ${formatJobSourceLabel(activeDrawerJob.source)}`
+            : undefined
+        }
+        widthClassName="max-w-2xl"
+        footer={
+          activeDrawerJob ? (
+            <div className="flex w-full flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void handleToggleSave(activeDrawerJob)}
+                  disabled={isSaving}
+                  leftIcon={
+                    savedJobIds.has(activeDrawerJob.id) ? (
+                      <BookmarkCheck className="h-3.5 w-3.5 text-primary" />
                     ) : (
-                      <div className="mt-3 flex flex-wrap gap-2">
-                        {activeDrawerJob.requirements.map((req) => (
-                          <span
-                            key={req}
-                            className="rounded-md border border-border bg-muted px-3 py-1.5 text-xs font-medium text-content-body"
-                          >
-                            {req}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              ) : (
-                <div
-                  className="max-w-none space-y-3 text-sm leading-7 text-content-body"
-                  dangerouslySetInnerHTML={{
-                    __html: sanitizeJobDescriptionHtml(
-                      activeDrawerJob.description,
-                    ),
-                  }}
-                />
-              )}
+                      <Bookmark className="h-3.5 w-3.5" />
+                    )
+                  }
+                >
+                  {savedJobIds.has(activeDrawerJob.id) ? "Saved" : "Save job"}
+                </Button>
+
+                <Button
+                  variant="outline"
+                  size="sm"
+                  loading={isTracking}
+                  onClick={() => void handleTrackApplication(activeDrawerJob)}
+                >
+                  Add to tracker
+                </Button>
+
+                {getSafeExternalUrl(activeDrawerJob.url) && (
+                  <a
+                    href={getSafeExternalUrl(activeDrawerJob.url)!}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex h-8 items-center gap-1 rounded-input border border-border bg-surface px-3 text-xs font-medium text-primary transition-colors hover:bg-primary-soft"
+                  >
+                    <span>Apply on company site</span>
+                    <ExternalLink className="h-3 w-3" />
+                  </a>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() =>
+                    navigate(
+                      `/skill-gaps/${activeDrawerJob.id}${
+                        resumeId ? `?resumeId=${resumeId}` : ""
+                      }`,
+                    )
+                  }
+                >
+                  Start interview
+                </Button>
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() =>
+                    navigate(
+                      `/matches/${activeDrawerJob.id}${
+                        resumeId ? `?resumeId=${resumeId}` : ""
+                      }`,
+                    )
+                  }
+                  rightIcon={<ArrowUpRight className="h-3.5 w-3.5" />}
+                >
+                  Run match
+                </Button>
+              </div>
             </div>
-          </aside>
-        </div>
-      )}
-    </div>
+          ) : undefined
+        }
+      >
+        {activeDrawerJob && (
+          <div className="space-y-5">
+            <Card muted padding="sm" className="space-y-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge tone="primary" size="sm">
+                  {formatJobSourceLabel(activeDrawerJob.source)}
+                </Badge>
+                <Badge
+                  tone={getJobFreshness(activeDrawerJob).tone}
+                  size="sm"
+                >
+                  {getJobFreshness(activeDrawerJob).label}
+                </Badge>
+                {activeDrawerJob.salaryRange && (
+                  <Badge tone="neutral" size="sm">
+                    {activeDrawerJob.salaryRange}
+                  </Badge>
+                )}
+              </div>
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-content-secondary tabular-nums">
+                <span className="inline-flex items-center gap-1 font-medium text-content-heading">
+                  <Building2 className="h-3 w-3 text-primary" />
+                  {activeDrawerJob.company}
+                </span>
+                <span>·</span>
+                <span>
+                  Posted: {formatLastSynced(activeDrawerJob.createdAt)}
+                </span>
+                <span>·</span>
+                <span>
+                  Synced: {formatLastSynced(activeDrawerJob.lastSyncedAt)}
+                </span>
+              </div>
+            </Card>
+
+            <Tabs
+              activeTab={drawerTab}
+              onChange={(tab) => setDrawerTab(tab as "OVERVIEW" | "DESCRIPTION")}
+              items={[
+                {
+                  id: "OVERVIEW",
+                  label: "Requirements",
+                  count: activeDrawerJob.requirements.length,
+                  content: (
+                    <div className="space-y-4">
+                      {activeDrawerJob.requirements.length === 0 ? (
+                        <p className="text-xs text-content-secondary">
+                          No structured skill tags were listed on this posting.
+                          Switch to the Full description tab to read the complete
+                          role details.
+                        </p>
+                      ) : (
+                        <div className="flex flex-wrap gap-2">
+                          {activeDrawerJob.requirements.map((req) => (
+                            <Badge key={req} tone="neutral" size="sm">
+                              {req}
+                            </Badge>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  ),
+                },
+                {
+                  id: "DESCRIPTION",
+                  label: "Full description",
+                  content: (
+                    <Card padding="md">
+                      <div
+                        className="max-w-none space-y-3 text-sm leading-7 text-content-body"
+                        dangerouslySetInnerHTML={{
+                          __html: sanitizeJobDescriptionHtml(
+                            activeDrawerJob.description,
+                          ),
+                        }}
+                      />
+                    </Card>
+                  ),
+                },
+              ]}
+            />
+          </div>
+        )}
+      </Drawer>
+    </ContentContainer>
   );
 };
 

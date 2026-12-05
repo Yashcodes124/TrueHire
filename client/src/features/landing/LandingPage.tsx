@@ -30,7 +30,6 @@ import {
   ScoreRing,
   ScrollReveal,
   SkillBadge,
-  SpotlightCard,
   StaggerGroup,
   StaggerItem,
   Tabs,
@@ -93,7 +92,7 @@ const CORE_FEATURES = [
     icon: <Briefcase className="h-4 w-4 text-primary" aria-hidden="true" />,
     title: "Verified ATS postings",
     description:
-      "Browse engineering roles synced directly from official Greenhouse job boards with source links and sync timestamps.",
+      "Browse engineering roles synced directly from official Greenhouse, Lever, and Ashby job boards with source links and sync timestamps.",
   },
   {
     icon: <Target className="h-4 w-4 text-primary" aria-hidden="true" />,
@@ -164,7 +163,6 @@ export const LandingPage: React.FC = () => {
                   variant="primary"
                   size="lg"
                   onClick={() => navigate(primaryDestination)}
-                  className="!rounded-full px-6"
                   rightIcon={<ArrowRight className="h-4 w-4" />}
                 >
                   {isAuthenticated || user
@@ -175,7 +173,6 @@ export const LandingPage: React.FC = () => {
                   variant="outline"
                   size="lg"
                   onClick={() => navigate("/jobs")}
-                  className="!rounded-full px-5"
                 >
                   Browse verified jobs
                 </Button>
@@ -504,17 +501,13 @@ export const LandingPage: React.FC = () => {
           </ScrollReveal>
 
           <StaggerGroup className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {WORKFLOW_STEPS.map((item, idx) => (
-              <StaggerItem
-                key={item.number}
-                direction={idx % 2 === 0 ? "up" : "scale"}
-                className="h-full"
-              >
-                <SpotlightCard
+            {WORKFLOW_STEPS.map((item) => (
+              <StaggerItem key={item.number} direction="up" className="h-full">
+                <Card
                   padding="md"
-                  className="h-full rounded-2xl border-border/80"
+                  className="h-full border-border/80 transition-colors hover:border-border-strong"
                 >
-                  <span className="font-mono text-xs font-medium text-content-secondary tabular-nums">
+                  <span className="font-mono text-xs font-medium text-primary tabular-nums">
                     {item.number}
                   </span>
                   <h3 className="mt-4 font-display text-[17px] font-semibold tracking-tight text-content-heading">
@@ -523,7 +516,7 @@ export const LandingPage: React.FC = () => {
                   <p className="mt-2 text-sm leading-relaxed text-content-secondary">
                     {item.description}
                   </p>
-                </SpotlightCard>
+                </Card>
               </StaggerItem>
             ))}
           </StaggerGroup>
@@ -548,19 +541,13 @@ export const LandingPage: React.FC = () => {
           </ScrollReveal>
 
           <StaggerGroup className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {CORE_FEATURES.map((feat, idx) => (
-              <StaggerItem
-                key={feat.title}
-                direction={
-                  idx % 3 === 0 ? "left" : idx % 3 === 2 ? "right" : "up"
-                }
-                className="h-full"
-              >
-                <SpotlightCard
+            {CORE_FEATURES.map((feat) => (
+              <StaggerItem key={feat.title} direction="up" className="h-full">
+                <Card
                   padding="md"
-                  className="group h-full rounded-2xl border-border/80"
+                  className="group h-full border-border/80 transition-colors hover:border-border-strong"
                 >
-                  <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-muted/70 transition-colors duration-150 group-hover:border-primary/40 group-hover:bg-primary-soft">
+                  <div className="inline-flex h-10 w-10 items-center justify-center rounded-input border border-border bg-muted/70 transition-colors duration-150 group-hover:border-primary/40 group-hover:bg-primary-soft">
                     {feat.icon}
                   </div>
                   <h3 className="mt-4 font-display text-[17px] font-semibold tracking-tight text-content-heading">
@@ -569,7 +556,7 @@ export const LandingPage: React.FC = () => {
                   <p className="mt-2 text-sm leading-relaxed text-content-secondary">
                     {feat.description}
                   </p>
-                </SpotlightCard>
+                </Card>
               </StaggerItem>
             ))}
           </StaggerGroup>
@@ -671,10 +658,10 @@ export const LandingPage: React.FC = () => {
           padded={false}
           className="relative z-10 px-5 sm:px-8 lg:px-12"
         >
-          <ScrollReveal direction="scale">
+          <ScrollReveal direction="up">
             <Card
               padding="lg"
-              className="rounded-2xl border-border-strong/70 text-center shadow-elevated"
+              className="border-border-strong/70 text-center shadow-elevated"
             >
               <h2 className="font-display text-2xl font-bold tracking-[-0.025em] text-content-heading sm:text-3xl">
                 See where you stand on your target roles.
@@ -688,7 +675,6 @@ export const LandingPage: React.FC = () => {
                   variant="primary"
                   size="lg"
                   onClick={() => navigate(primaryDestination)}
-                  className="!rounded-full px-6"
                   rightIcon={<ArrowRight className="h-4 w-4" />}
                 >
                   {isAuthenticated || user
@@ -699,7 +685,6 @@ export const LandingPage: React.FC = () => {
                   variant="outline"
                   size="lg"
                   onClick={() => navigate("/support")}
-                  className="!rounded-full px-5"
                 >
                   Contact support
                 </Button>

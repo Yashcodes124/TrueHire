@@ -1,4 +1,5 @@
-import React, { useEffect, useId, useState } from "react";
+import React, { useEffect, useId, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
   AlertCircle,
@@ -581,6 +582,78 @@ export const SectionCard: React.FC<SectionCardProps> = ({
   </section>
 );
 
+const FOCUSABLE_SELECTOR =
+  'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+function useDialogFocusTrap(
+  open: boolean,
+  containerRef: React.RefObject<HTMLElement | null>,
+  onClose: () => void,
+) {
+  useEffect(() => {
+    if (!open) return;
+
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    const originalOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const rafId = window.requestAnimationFrame(() => {
+      const container = containerRef.current;
+      if (!container) return;
+      if (container.contains(document.activeElement)) return;
+      const focusables =
+        container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR);
+      if (focusables.length > 0) {
+        focusables[0].focus();
+      } else {
+        container.focus();
+      }
+    });
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        onClose();
+        return;
+      }
+      if (e.key === "Tab" && containerRef.current) {
+        const focusables = Array.from(
+          containerRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
+        ).filter((el) => el.offsetParent !== null);
+        if (focusables.length === 0) {
+          e.preventDefault();
+          return;
+        }
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey) {
+          if (
+            document.activeElement === first ||
+            !containerRef.current.contains(document.activeElement)
+          ) {
+            e.preventDefault();
+            last.focus();
+          }
+        } else if (
+          document.activeElement === last ||
+          !containerRef.current.contains(document.activeElement)
+        ) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      document.removeEventListener("keydown", handleKeyDown);
+      document.body.style.overflow = originalOverflow;
+      previouslyFocused?.focus?.();
+    };
+  }, [open, containerRef, onClose]);
+}
+
 /* ============================================================================
    9. MODAL
    ============================================================================ */
@@ -605,20 +678,9 @@ export const Modal: React.FC<ModalProps> = ({
 }) => {
   const titleId = useId();
   const descId = useId();
+  const dialogRef = useRef<HTMLDivElement | null>(null);
 
-  useEffect(() => {
-    if (!open) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", handleKeyDown);
-    const originalOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.removeEventListener("keydown", handleKeyDown);
-      document.body.style.overflow = originalOverflow;
-    };
-  }, [open, onClose]);
+  useDialogFocusTrap(open, dialogRef, onClose);
 
   if (!open) return null;
 
@@ -636,6 +698,7 @@ export const Modal: React.FC<ModalProps> = ({
       aria-modal="true"
       aria-labelledby={titleId}
       aria-describedby={description ? descId : undefined}
+      data-lenis-prevent
     >
       <div
         className="fixed inset-0 bg-black/60 backdrop-blur-[2px] transition-opacity"
@@ -643,10 +706,12 @@ export const Modal: React.FC<ModalProps> = ({
         aria-hidden="true"
       />
       <motion.div
+        ref={dialogRef}
+        tabIndex={-1}
         initial={{ opacity: 0, scale: 0.97, y: 8 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-        className={`relative z-10 flex max-h-[90vh] w-full flex-col overflow-hidden rounded-card border border-border bg-surface shadow-elevated ${sizes[size]}`}
+        className={`relative z-10 flex max-h-[90vh] w-full flex-col overflow-hidden rounded-card border border-border bg-surface shadow-elevated focus:outline-none ${sizes[size]}`}
       >
         <div className="flex items-start justify-between gap-4 border-b border-border px-5 py-4 sm:px-6">
           <div className="space-y-1">
@@ -672,7 +737,9 @@ export const Modal: React.FC<ModalProps> = ({
           </button>
         </div>
 
-        <div className="overflow-y-auto p-5 sm:p-6">{children}</div>
+        <div className="overflow-y-auto p-5 sm:p-6" data-lenis-prevent>
+          {children}
+        </div>
 
         {footer && (
           <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border bg-muted/50 px-5 py-3.5 sm:px-6">
@@ -709,20 +776,10 @@ export const Drawer: React.FC<DrawerProps> = ({
   children,
 }) => {
   const titleId = useId();
+  const descId = useId();
+  const drawerRef = useRef<HTMLDivElement | null>(null);
 
-  useEffect(() => {
-    if (!open) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", handleKeyDown);
-    const originalOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.removeEventListener("keydown", handleKeyDown);
-      document.body.style.overflow = originalOverflow;
-    };
-  }, [open, onClose]);
+  useDialogFocusTrap(open, drawerRef, onClose);
 
   if (!open) return null;
 
@@ -732,6 +789,8 @@ export const Drawer: React.FC<DrawerProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
+      aria-describedby={description ? descId : undefined}
+      data-lenis-prevent
     >
       <div
         className="fixed inset-0 bg-black/60 backdrop-blur-[2px]"
@@ -739,10 +798,12 @@ export const Drawer: React.FC<DrawerProps> = ({
         aria-hidden="true"
       />
       <motion.div
+        ref={drawerRef}
+        tabIndex={-1}
         initial={{ opacity: 0, x: side === "right" ? 28 : -28 }}
         animate={{ opacity: 1, x: 0 }}
         transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
-        className={`relative z-10 flex h-full w-full flex-col bg-surface border-border shadow-elevated ${widthClassName} ${
+        className={`relative z-10 flex h-full w-full flex-col bg-surface border-border shadow-elevated focus:outline-none ${widthClassName} ${
           side === "right" ? "ml-auto border-l" : "mr-auto border-r"
         }`}
       >
@@ -755,7 +816,9 @@ export const Drawer: React.FC<DrawerProps> = ({
               {title}
             </h2>
             {description && (
-              <p className="text-xs text-content-secondary">{description}</p>
+              <p id={descId} className="text-xs text-content-secondary">
+                {description}
+              </p>
             )}
           </div>
           <button
@@ -768,7 +831,9 @@ export const Drawer: React.FC<DrawerProps> = ({
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-5 sm:p-6">{children}</div>
+        <div className="flex-1 overflow-y-auto p-5 sm:p-6" data-lenis-prevent>
+          {children}
+        </div>
 
         {footer && (
           <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border bg-muted/50 px-5 py-3.5 sm:px-6">
@@ -1027,7 +1092,7 @@ export const Tooltip: React.FC<TooltipProps> = ({
         <span
           id={tooltipId}
           role="tooltip"
-          className={`pointer-events-none absolute left-1/2 z-40 w-max max-w-xs -translate-x-1/2 rounded-sm border border-border bg-content-heading px-2.5 py-1.5 text-xs font-medium text-white shadow-sm ${
+          className={`pointer-events-none absolute left-1/2 z-40 w-max max-w-xs -translate-x-1/2 rounded-sm border border-border-strong bg-tooltip-bg px-2.5 py-1.5 text-xs font-medium text-tooltip-text shadow-elevated ${
             side === "top" ? "bottom-full mb-1.5" : "top-full mt-1.5"
           }`}
         >
@@ -1428,12 +1493,21 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
               <li key={idx} className="inline-flex items-center gap-1.5">
                 {idx > 0 && <ChevronRight className="h-3 w-3" />}
                 {crumb.href ? (
-                  <a
-                    href={crumb.href}
-                    className="hover:text-content-heading hover:underline"
-                  >
-                    {crumb.label}
-                  </a>
+                  crumb.href.startsWith("/") ? (
+                    <Link
+                      to={crumb.href}
+                      className="hover:text-content-heading hover:underline"
+                    >
+                      {crumb.label}
+                    </Link>
+                  ) : (
+                    <a
+                      href={crumb.href}
+                      className="hover:text-content-heading hover:underline"
+                    >
+                      {crumb.label}
+                    </a>
+                  )
                 ) : (
                   <span className="font-medium text-content-body">
                     {crumb.label}

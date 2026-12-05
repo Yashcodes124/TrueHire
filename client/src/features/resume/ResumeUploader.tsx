@@ -1,7 +1,8 @@
 import React, { useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { FileText, Upload, ClipboardPaste } from "lucide-react";
-import { uploadResume } from "./resumeApi";
+import { uploadResume, pasteResume } from "./resumeApi";
+import { useToast } from "../../context/ToastContext";
 import {
   Badge,
   Button,
@@ -11,9 +12,7 @@ import {
   Skeleton,
   Input,
   Textarea,
-  Toast,
 } from "../../components/ui";
-import { pasteResume } from "./resumeApi";
 
 export interface ResumeUploaderProps {
   onUploadSuccess?: (resumeData?: unknown) => void;
@@ -27,6 +26,7 @@ export const ResumeUploader: React.FC<ResumeUploaderProps> = ({
   compact = false,
 }) => {
   const queryClient = useQueryClient();
+  const toast = useToast();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [isDragging, setIsDragging] = useState(false);
@@ -36,7 +36,6 @@ export const ResumeUploader: React.FC<ResumeUploaderProps> = ({
   const [progress, setProgress] = useState<number>(0);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [showPasteFallback, setShowPasteFallback] = useState(false);
   const [pasteTitle, setPasteTitle] = useState("");
   const [pasteText, setPasteText] = useState("");
@@ -58,7 +57,8 @@ export const ResumeUploader: React.FC<ResumeUploaderProps> = ({
       setPasteTitle("");
       setPasteText("");
       setShowPasteFallback(false);
-      setSuccessMessage(
+      toast.success(
+        "Resume ready for matching",
         `Recovered and parsed ${resume.fileName || resume.title} (${resume.skills?.length ?? 0} skills extracted).`,
       );
       await Promise.all([
@@ -92,12 +92,10 @@ export const ResumeUploader: React.FC<ResumeUploaderProps> = ({
     const validationError = validateFile(file);
     if (validationError) {
       setError(validationError);
-      setSuccessMessage(null);
       return;
     }
 
     setError(null);
-    setSuccessMessage(null);
     setSelectedFile(file);
     setUploadStage("UPLOADING");
     setProgress(35);
@@ -118,7 +116,8 @@ export const ResumeUploader: React.FC<ResumeUploaderProps> = ({
         ? resume.skills.length
         : null;
 
-      setSuccessMessage(
+      toast.success(
+        "Resume ready for matching",
         skillsCount !== null
           ? `Parsed ${file.name} and extracted ${skillsCount} skills.`
           : `Successfully uploaded and parsed ${file.name}.`,
@@ -176,15 +175,6 @@ export const ResumeUploader: React.FC<ResumeUploaderProps> = ({
           title="Resume upload failed"
           message={error}
           onRetry={() => fileInputRef.current?.click()}
-        />
-      )}
-
-      {successMessage && !isBusy && (
-        <Toast
-          tone="success"
-          title="Resume ready for matching"
-          description={successMessage}
-          onDismiss={() => setSuccessMessage(null)}
         />
       )}
 

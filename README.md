@@ -49,7 +49,7 @@ flowchart LR
 - **Application Tracker (`/applications`):** Manage pipeline state across `SAVED`, `APPLIED`, `INTERVIEWING`, `OFFER`, and `REJECTED` alongside match scores, gaps, and linked interview sessions.
 - **Skill Ontology (`/ontology`):** Audit canonical skill coverage, family distribution, prerequisite readiness, false-positive checks, and an admin alias review queue persisted in `ontology_aliases`.
 - **Admin Observability (`/admin`):** Role-gated operations console (`requireRole("ADMIN")`) tracking AI provider latency, fallback rates, and estimated cost (`AiRequestAudit`), ATS sync health (`JobSyncAudit`), resume parse quality (`ResumeParseAudit`), matching coverage, and closed-loop milestones (`FeatureUsageEvent`).
-- **Workspace Experience & Public Shell (`/`, `/support`):** Dual theme support (`dark` default and `swiss` light mode with zero-FOUC boot persistence), `Cmd/Ctrl + K` command palette, lazy-loaded Three.js WebGL hero stack showcase with `prefers-reduced-motion` and static diagram fallbacks, and a dedicated Support/Contact view (`/support`, `/contact`).
+- **Workspace Experience & Public Shell (`/`, `/support`):** Dual theme support (`dark` Obsidian default and `swiss` Ivory & Klein Cobalt light mode with zero-FOUC boot persistence), persistent authenticated `WorkspaceLayout` shell, `Cmd/Ctrl + K` command palette, focus-trapped modals and drawers, lazy-loaded Three.js WebGL hero stack showcase with `3D / 2D` view toggle and `prefers-reduced-motion` static diagram fallback, responsive mobile navigation drawer, and a dedicated Support/Contact view (`/support`, `/contact`).
 
 ---
 
@@ -61,7 +61,7 @@ flowchart LR
 | **Backend** (`server/`) | Node.js 20, Express 4, TypeScript 5, Zod, Helmet, CORS, `express-rate-limit`, Multer 2, `pdf-parse`, `mammoth`, `bcryptjs`, `jsonwebtoken` | Layered `routes -> controllers -> services -> repositories -> prisma` architecture across 10 `/api/*` domain routers, 5 rate-limit tiers, in-memory 5 MB PDF/DOCX parsing, access + rotating refresh JWTs with SHA-256 hash verification, and Greenhouse/Lever/Ashby ATS connectors. |
 | **Database** (`server/prisma/`) | PostgreSQL 15, Prisma ORM 5 | 14 relational & observability models (`User`, `Resume`, `Job`, `SavedJob`, `Application`, `Interview`, `InterviewQuestion`, `Evaluation`, `UserSkill`, `OntologyAlias`, `AiRequestAudit`, `JobSyncAudit`, `ResumeParseAudit`, `FeatureUsageEvent`), 5 enums, 7 SQL migrations, and pooled (`DATABASE_URL`) + direct (`DIRECT_URL`) connection support. |
 | **AI Layer** (`server/src/integrations/ai/`) | OpenAI-compatible SDK (`openai` v7), Groq, NVIDIA NIM, Google Gemini, Ollama, Zod | Multi-provider routing with automatic cross-provider failover, Groq task tiers (`default` / `fast` / `evaluation`), `<think>` & code-fence JSON repair (`parseModelJson`), strict Zod schema validation, sanitized error mapping, and `AiRequestAudit` latency/token/cost telemetry. |
-| **Testing** | Vitest, Supertest, Playwright | 15 backend Vitest + Supertest suites (`server/src/__tests__/`), 7 frontend Vitest unit suites (`client/src/__tests__/`, including 3D scene model tests), and 7 Playwright E2E specs (`client/tests/e2e/`) backed by PostgreSQL with deterministic `AI_E2E_MOCK=true`. |
+| **Testing** | Vitest, Supertest, Playwright | 15 backend Vitest + Supertest suites (113 tests in `server/src/__tests__/`), 8 frontend Vitest unit suites (34 tests in `client/src/__tests__/`, including 3D scene model, theme, and toast tests), and 7 Playwright E2E specs (`client/tests/e2e/`) backed by PostgreSQL with deterministic `AI_E2E_MOCK=true`. |
 | **CI/CD & Deployment** | GitHub Actions, Docker Compose, Render, Vercel | Automated verification, E2E, and deploy-hook pipelines (`.github/workflows/ci.yml`, `cd.yml`, `e2e.yml`), local PostgreSQL 15 container (`docker-compose.yml`), Render backend blueprint (`render.yaml`), and Vercel SPA rewrites + security headers (`client/vercel.json`). |
 
 ---
@@ -138,7 +138,7 @@ curl http://localhost:5000/api/health
 # Backend unit & integration tests (15 Vitest files, including Supertest route suites)
 npm run test:server
 
-# Frontend unit tests (7 Vitest files)
+# Frontend unit tests (8 Vitest files)
 npm run test:client
 
 # Full TypeScript type-check & production Vite build

@@ -10,7 +10,6 @@ import {
   GraduationCap,
   Plus,
   RotateCcw,
-  Sparkles,
   AlertTriangle,
   Edit3,
   RefreshCw,
@@ -30,6 +29,7 @@ import {
   type ParsedProject,
   type ResumeSummary,
 } from "./types";
+import { useToast } from "../../context/ToastContext";
 import {
   Badge,
   Button,
@@ -42,7 +42,6 @@ import {
   Tabs,
   ProgressBar,
   Textarea,
-  Toast,
 } from "../../components/ui";
 
 export type ResumeRecord = ResumeSummary & {
@@ -134,10 +133,10 @@ export const ResumeParsedPreview: React.FC<ResumeParsedPreviewProps> = ({
   );
   const [newSkill, setNewSkill] = useState("");
   const queryClient = useQueryClient();
+  const toast = useToast();
   const [isReanalyzing, setIsReanalyzing] = useState(false);
   const [isEditingSections, setIsEditingSections] = useState(false);
   const [isSavingSections, setIsSavingSections] = useState(false);
-  const [feedbackToast, setFeedbackToast] = useState<string | null>(null);
 
   const [editSummary, setEditSummary] = useState("");
   const [editYears, setEditYears] = useState<number>(0);
@@ -175,11 +174,13 @@ export const ResumeParsedPreview: React.FC<ResumeParsedPreviewProps> = ({
         queryClient.invalidateQueries({ queryKey: ["resumes"] }),
         queryClient.invalidateQueries({ queryKey: ["readiness"] }),
       ]);
-      setFeedbackToast(
+      toast.success(
+        "Resume re-analyzed",
         `Re-analyzed stored text without re-uploading (${updated.skills.length} skills extracted).`,
       );
     } catch (err: unknown) {
-      setFeedbackToast(
+      toast.error(
+        "Re-analysis failed",
         err instanceof Error
           ? err.message
           : "Could not re-analyze this resume.",
@@ -207,11 +208,13 @@ export const ResumeParsedPreview: React.FC<ResumeParsedPreviewProps> = ({
         queryClient.invalidateQueries({ queryKey: ["resumes"] }),
         queryClient.invalidateQueries({ queryKey: ["readiness"] }),
       ]);
-      setFeedbackToast(
+      toast.success(
+        "Sections saved",
         "Saved edited resume sections and updated skill profile.",
       );
     } catch (err: unknown) {
-      setFeedbackToast(
+      toast.error(
+        "Save failed",
         err instanceof Error ? err.message : "Could not save section edits.",
       );
     } finally {
@@ -411,17 +414,6 @@ export const ResumeParsedPreview: React.FC<ResumeParsedPreviewProps> = ({
         </div>
       }
     >
-      {feedbackToast && (
-        <div className="mb-4">
-          <Toast
-            tone="success"
-            title="Resume updated"
-            description={feedbackToast}
-            onDismiss={() => setFeedbackToast(null)}
-          />
-        </div>
-      )}
-
       {/* Parsing Confidence, Outcome Distinction & Warnings Banner */}
       <Card muted padding="md" className="mb-6 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -796,12 +788,9 @@ export const ResumeParsedPreview: React.FC<ResumeParsedPreviewProps> = ({
                           padding="md"
                           className="space-y-2.5"
                         >
-                          <div className="flex items-start justify-between gap-2">
                             <h4 className="text-sm font-semibold text-content-heading">
                               {proj.name || "Technical Project"}
                             </h4>
-                            <Sparkles className="h-3.5 w-3.5 shrink-0 text-primary" />
-                          </div>
                           {proj.description && (
                             <p className="text-xs leading-relaxed text-content-body">
                               {proj.description}
@@ -1173,12 +1162,9 @@ export const ResumeParsedPreview: React.FC<ResumeParsedPreviewProps> = ({
                   {projectItems.map((proj, idx) => (
                     <li key={`${proj.name}-${idx}`}>
                       <Card padding="md" className="space-y-2">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <h4 className="text-sm font-semibold text-content-heading">
-                            {proj.name || "Technical Project"}
-                          </h4>
-                          <Sparkles className="h-3.5 w-3.5 text-primary" />
-                        </div>
+                        <h4 className="text-sm font-semibold text-content-heading">
+                          {proj.name || "Technical Project"}
+                        </h4>
                         {proj.description && (
                           <p className="text-xs leading-relaxed text-content-body">
                             {proj.description}

@@ -225,7 +225,7 @@ export const SupportPage: React.FC = () => {
                     <div className="flex flex-wrap items-center gap-3 pt-1">
                       <a
                         href={submittedHref}
-                        className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground shadow-xs transition-colors hover:bg-primary-hover"
+                        className="inline-flex h-10 items-center justify-center gap-2 rounded-input bg-primary px-5 text-sm font-medium text-primary-foreground shadow-xs transition-colors hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                       >
                         <Mail className="h-4 w-4" aria-hidden="true" />
                         <span>Open in mail client</span>
@@ -325,7 +325,7 @@ export const SupportPage: React.FC = () => {
                               type="button"
                               aria-pressed={active}
                               onClick={() => setTopic(item)}
-                              className={`rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors ${
+                              className={`rounded-input border px-3.5 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                                 active
                                   ? "border-primary bg-primary-soft text-primary"
                                   : "border-border bg-canvas text-content-secondary hover:border-border-strong hover:text-content-heading"
@@ -380,7 +380,6 @@ export const SupportPage: React.FC = () => {
                         type="submit"
                         variant="primary"
                         size="lg"
-                        className="!rounded-full px-6"
                         rightIcon={<Send className="h-3.5 w-3.5" />}
                       >
                         Send via email

@@ -2,7 +2,7 @@ import React from "react";
 import { Link, useLocation } from "react-router-dom";
 import { LogOut } from "lucide-react";
 import { useAuth } from "../../features/auth/useAuth";
-import { Badge, Button, ThemeToggle } from "../ui";
+import { Badge, Button } from "../ui";
 import { isNavItemActive, NAV_ITEMS, type NavItem } from "./navigation";
 
 export const Sidebar: React.FC = () => {
@@ -64,7 +64,7 @@ export const Sidebar: React.FC = () => {
       className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:flex lg:w-64 lg:flex-col lg:border-r lg:border-border lg:bg-surface"
     >
       {/* Brand Header */}
-      <div className="flex h-16 shrink-0 items-center justify-between border-b border-border px-5">
+      <div className="flex h-16 shrink-0 items-center border-b border-border px-5">
         <Link
           to="/dashboard"
           className="flex items-center gap-2.5 text-base font-semibold tracking-tight text-content-heading focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm"
@@ -74,9 +74,6 @@ export const Sidebar: React.FC = () => {
           </span>
           <span>TrueHire</span>
         </Link>
-        <Badge tone="neutral" size="sm">
-          Workspace
-        </Badge>
       </div>
 
       {/* Navigation Groups */}
@@ -89,51 +86,45 @@ export const Sidebar: React.FC = () => {
         {renderGroup("Settings", accountItems)}
       </nav>
 
-      {/* Theme Switcher & User Footer */}
-      <div className="border-t border-border bg-muted/40 p-4 space-y-3">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-content-secondary">
-            Theme
-          </span>
-          <ThemeToggle variant="segmented" />
-        </div>
-
-        {user && (
-          <>
-            <div className="min-w-0 border-t border-border pt-3">
-              <p className="truncate text-xs font-semibold text-content-heading">
-                {user.name || user.email}
+      {/* User Footer */}
+      {user && (
+        <div className="border-t border-border bg-muted/40 p-4 space-y-3">
+          <Link
+            to="/profile"
+            className="block min-w-0 rounded-input p-1.5 -m-1.5 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            <p className="truncate text-xs font-semibold text-content-heading">
+              {user.name || user.email}
+            </p>
+            {user.name && (
+              <p className="truncate text-[11px] text-content-secondary">
+                {user.email}
               </p>
-              {user.name && (
-                <p className="truncate text-[11px] text-content-secondary">
-                  {user.email}
-                </p>
-              )}
-              {user.targetRole && (
-                <div className="mt-2">
-                  <Badge
-                    tone="primary"
-                    size="sm"
-                    className="max-w-full truncate"
-                  >
-                    {user.targetRole}
-                  </Badge>
-                </div>
-              )}
-            </div>
+            )}
+            {user.targetRole && (
+              <div className="mt-2">
+                <Badge
+                  tone="primary"
+                  size="sm"
+                  className="max-w-full truncate"
+                >
+                  {user.targetRole}
+                </Badge>
+              </div>
+            )}
+          </Link>
 
-            <Button
-              variant="outline"
-              size="sm"
-              fullWidth
-              onClick={() => void logout()}
-              leftIcon={<LogOut className="h-3.5 w-3.5" />}
-            >
-              Sign out
-            </Button>
-          </>
-        )}
-      </div>
+          <Button
+            variant="outline"
+            size="sm"
+            fullWidth
+            onClick={() => void logout()}
+            leftIcon={<LogOut className="h-3.5 w-3.5" />}
+          >
+            Sign out
+          </Button>
+        </div>
+      )}
     </aside>
   );
 };

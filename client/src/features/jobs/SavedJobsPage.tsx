@@ -27,8 +27,8 @@ import {
   Select,
   Skeleton,
   Tabs,
-  Toast,
 } from "../../components/ui";
+import { useToast } from "../../context/ToastContext";
 import {
   getSafeExternalUrl,
   sanitizeJobDescriptionHtml,
@@ -36,6 +36,7 @@ import {
 
 export const SavedJobsPage: React.FC = () => {
   const navigate = useNavigate();
+  const toast = useToast();
   const { data: resumes } = useResumes();
   const activeResume = resumes?.[0] ?? null;
   const resumeId = activeResume?.id;
@@ -53,7 +54,6 @@ export const SavedJobsPage: React.FC = () => {
   const [selectedJob, setSelectedJob] = useState<Job | null>(null);
   const [drawerTab, setDrawerTab] = useState("overview");
   const [isTracking, setIsTracking] = useState(false);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const loadSaved = async () => {
     try {
@@ -139,9 +139,9 @@ export const SavedJobsPage: React.FC = () => {
       if (selectedJob?.id === job.id) {
         setSelectedJob(null);
       }
-      setToastMessage(`Removed ${job.title} from Saved Jobs.`);
+      toast.info("Removed from saved jobs", `${job.title} at ${job.company}`);
     } catch {
-      setToastMessage("Failed to remove saved job.");
+      toast.error("Action failed", "Failed to remove saved job.");
     }
   };
 
@@ -150,10 +150,13 @@ export const SavedJobsPage: React.FC = () => {
     try {
       setIsTracking(true);
       await createApplication(job.id);
-      setToastMessage(`Added ${job.title} to Application Tracker.`);
+      toast.success(
+        "Added to tracker",
+        `Now tracking ${job.title} at ${job.company}.`,
+      );
       navigate("/applications");
     } catch {
-      setToastMessage("Could not add job to tracker.");
+      toast.error("Tracking failed", "Could not add job to tracker.");
     } finally {
       setIsTracking(false);
     }
@@ -193,15 +196,6 @@ export const SavedJobsPage: React.FC = () => {
           </Button>
         }
       />
-
-      {toastMessage && (
-        <Toast
-          tone="success"
-          title="Saved jobs updated"
-          description={toastMessage}
-          onDismiss={() => setToastMessage(null)}
-        />
-      )}
 
       {error && (
         <ErrorState
@@ -297,7 +291,7 @@ export const SavedJobsPage: React.FC = () => {
         title={selectedJob?.title ?? "Job Details"}
         description={
           selectedJob
-            ? `${selectedJob.company} · ${selectedJob.location || "Verified Listing"} · ${selectedJob.source || "Greenhouse"}`
+            ? `${selectedJob.company} · ${selectedJob.location || "Verified Listing"} · ${selectedJob.source || "ATS"}`
             : undefined
         }
         widthClassName="max-w-2xl"
@@ -362,7 +356,7 @@ export const SavedJobsPage: React.FC = () => {
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge tone="neutral" size="sm">
-                    {selectedJob.source || "Greenhouse"}
+                    {selectedJob.source || "ATS"}
                   </Badge>
                   {selectedJob.salaryRange && (
                     <Badge tone="primary" size="sm">

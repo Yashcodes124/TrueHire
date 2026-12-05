@@ -2,6 +2,7 @@ import React, { Suspense, lazy, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, Check } from "lucide-react";
 import { useAuth } from "./useAuth";
+import { useToast } from "../../context/ToastContext";
 import { ContentContainer, PageHeader } from "../../components/layout";
 import {
   Button,
@@ -10,7 +11,6 @@ import {
   SectionCard,
   Select,
   Skeleton,
-  Toast,
 } from "../../components/ui/Primitives";
 
 const ProfileLocationsSection = lazy(() =>
@@ -58,6 +58,7 @@ export const ProfileSetupForm: React.FC<ProfileSetupFormProps> = ({
 }) => {
   const navigate = useNavigate();
   const { user, updateProfile } = useAuth();
+  const toast = useToast();
 
   const [name, setName] = useState<string>(user?.name ?? "");
   const [targetRole, setTargetRole] = useState<string>(
@@ -76,7 +77,6 @@ export const ProfileSetupForm: React.FC<ProfileSetupFormProps> = ({
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
-  const [savedToast, setSavedToast] = useState(false);
 
   const toggleLocation = (loc: string) => {
     setPreferredLocations((prev) =>
@@ -125,11 +125,14 @@ export const ProfileSetupForm: React.FC<ProfileSetupFormProps> = ({
           preferredLocations,
         });
       }
-      setSavedToast(true);
+      toast.success(
+        "Profile preferences saved",
+        "Your job matching and interview settings have been updated.",
+      );
       if (onComplete) {
         onComplete();
       } else {
-        setTimeout(() => navigate("/profile"), 400);
+        navigate("/profile");
       }
     } catch (err: unknown) {
       const message =
@@ -163,14 +166,6 @@ export const ProfileSetupForm: React.FC<ProfileSetupFormProps> = ({
           </Button>
         }
       />
-
-      {savedToast && (
-        <Toast
-          tone="success"
-          title="Profile preferences saved"
-          description="Your job matching and interview settings have been updated."
-        />
-      )}
 
       {submitError && (
         <ErrorState title="Unable to save profile" message={submitError} />

@@ -29,7 +29,6 @@ import {
   ScoreRing,
   SectionCard,
   Skeleton,
-  SkillBadge,
   type SkillReadinessLevel,
 } from "../../components/ui";
 
@@ -383,6 +382,7 @@ export const ReadinessPage: React.FC = () => {
   const timelineEvents = useMemo(() => {
     const events: {
       id: string;
+      category: string;
       title: string;
       detail: string;
       date: string;
@@ -392,6 +392,7 @@ export const ReadinessPage: React.FC = () => {
     if (latestResume) {
       events.push({
         id: `resume-${latestResume.id}`,
+        category: "Resume",
         title: "Resume uploaded & parsed",
         detail: `${latestResume.fileName ?? latestResume.title} (${latestResume.skills.length} skills extracted)`,
         date: latestResume.createdAt,
@@ -402,6 +403,7 @@ export const ReadinessPage: React.FC = () => {
     for (const s of readiness?.skills ?? []) {
       events.push({
         id: `skill-${s.skill}-${s.updatedAt}`,
+        category: s.status === "STRONG" ? "Verified" : "Practice",
         title:
           s.status === "STRONG"
             ? `Verified ${s.skill} in interview`
@@ -416,6 +418,7 @@ export const ReadinessPage: React.FC = () => {
       if (app.matchScore != null) {
         events.push({
           id: `app-${app.id}`,
+          category: "Match",
           title: `Matched with ${app.job.title} at ${app.job.company}`,
           detail: `${Math.round(app.matchScore)}% requirement coverage (${
             app.skillGaps?.length ?? 0
@@ -730,19 +733,30 @@ export const ReadinessPage: React.FC = () => {
                           {item.skill}
                         </span>
 
-                        <SkillBadge
-                          skill={item.skill}
-                          level={item.badgeLevel}
-                          meta={item.statusLabel}
-                        />
-
-                        <Badge tone="neutral" size="sm">
-                          Source: {item.evidenceSource}
+                        <Badge
+                          tone={
+                            item.level === "VERIFIED"
+                              ? "success"
+                              : item.level === "NEEDS_PRACTICE"
+                                ? "warning"
+                                : item.level === "MISSING_GAP"
+                                  ? "danger"
+                                  : isConfirmed
+                                    ? "primary"
+                                    : "neutral"
+                          }
+                          size="sm"
+                        >
+                          {item.statusLabel}
                         </Badge>
+
+                        <span className="text-xs text-content-secondary">
+                          {item.evidenceSource}
+                        </span>
 
                         {item.relatedJobsCount > 0 && (
                           <Badge tone="primary" size="sm">
-                            Required in {item.relatedJobsCount} saved{" "}
+                            {item.relatedJobsCount} saved{" "}
                             {item.relatedJobsCount === 1 ? "role" : "roles"}
                           </Badge>
                         )}
@@ -875,16 +889,16 @@ export const ReadinessPage: React.FC = () => {
           emptyTitle="No readiness milestones yet"
           emptyDescription="Upload a resume or complete a mock interview to record your first evidence milestone."
         >
-          <ul className="space-y-3">
+          <ul className="divide-y divide-border">
             {timelineEvents.map((ev) => (
               <li
                 key={ev.id}
-                className="flex items-start justify-between gap-3 rounded-card border border-border bg-muted/40 p-3.5"
+                className="flex items-start justify-between gap-3 py-3 first:pt-0 last:pb-0"
               >
                 <div className="space-y-1 min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <Badge tone={ev.tone} size="sm">
-                      Evidence
+                      {ev.category}
                     </Badge>
                     <p className="text-xs font-semibold text-content-heading">
                       {ev.title}

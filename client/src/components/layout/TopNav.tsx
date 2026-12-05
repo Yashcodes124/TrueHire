@@ -100,7 +100,7 @@ export const TopNav: React.FC<TopNavProps> = ({
           </nav>
         )}
 
-        {/* Right: Quick Jump + Theme Toggle + Target Role + Profile Link + Sign Out */}
+        {/* Right: Quick Jump + Theme Toggle + Responsive Account Controls */}
         <div className="flex items-center gap-2 shrink-0">
           {onOpenCommandPalette && (
             <button
@@ -117,18 +117,17 @@ export const TopNav: React.FC<TopNavProps> = ({
             </button>
           )}
           <ThemeToggle variant="compact" />
-          {user?.targetRole && (
-            <Badge
-              tone="neutral"
-              size="sm"
-              className="hidden md:inline-flex max-w-[200px] truncate"
-            >
-              Target: {user.targetRole}
-            </Badge>
-          )}
-
-          {user && (
+          {user && (showHorizontalLinks ? (
             <div className="hidden items-center gap-2 sm:flex">
+              {user.targetRole && (
+                <Badge
+                  tone="neutral"
+                  size="sm"
+                  className="hidden md:inline-flex max-w-[200px] truncate"
+                >
+                  Target: {user.targetRole}
+                </Badge>
+              )}
               <Link
                 to="/profile"
                 className="rounded-input px-2.5 py-1.5 text-xs font-medium text-content-body hover:bg-muted hover:text-content-heading focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
@@ -141,10 +140,17 @@ export const TopNav: React.FC<TopNavProps> = ({
                 onClick={() => void logout()}
                 leftIcon={<LogOut className="h-3.5 w-3.5" />}
               >
-                Log out
+                Sign out
               </Button>
             </div>
-          )}
+          ) : (
+            <Link
+              to="/profile"
+              className="hidden sm:inline-flex lg:hidden items-center rounded-input border border-border bg-surface px-2.5 py-1.5 text-xs font-medium text-content-body hover:bg-muted hover:text-content-heading focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
+              {user.name || user.email}
+            </Link>
+          ))}
         </div>
       </div>
     </header>

@@ -6,7 +6,7 @@ import {
   Play,
   RefreshCw,
   ShieldCheck,
-  Sparkles,
+  Tag,
   X,
 } from "lucide-react";
 import { apiClient } from "../../lib/api-client";
@@ -182,12 +182,12 @@ export const AdminDashboardPage: React.FC = () => {
         activeTab={activeTab}
         onChange={(id) => setActiveTab(id as AdminTab)}
         items={[
-          { id: "system", label: "1. System Health" },
-          { id: "sync", label: "2. Job Sync" },
-          { id: "ai", label: "3. AI Reliability" },
-          { id: "resume", label: "4. Resume Quality" },
-          { id: "matching", label: "5. Matching Quality" },
-          { id: "closedLoop", label: "6. Closed-Loop Effectiveness" },
+          { id: "system", label: "System Health" },
+          { id: "sync", label: "Job Sync" },
+          { id: "ai", label: "AI Reliability" },
+          { id: "resume", label: "Resume Quality" },
+          { id: "matching", label: "Matching Quality" },
+          { id: "closedLoop", label: "Closed-Loop Effectiveness" },
         ]}
       />
 
@@ -271,7 +271,7 @@ export const AdminDashboardPage: React.FC = () => {
                 <Card muted padding="sm" className="space-y-1">
                   <div className="flex items-center justify-between text-xs text-content-secondary">
                     <span>Deployment Version</span>
-                    <Sparkles className="h-4 w-4 text-primary" />
+                    <Tag className="h-4 w-4 text-primary" />
                   </div>
                   <p className="text-xl font-semibold text-content-heading font-mono">
                     {overview.deploymentVersion}
