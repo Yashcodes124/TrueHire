@@ -567,6 +567,7 @@ export const reanalyzeResumeService = async (
 
 export interface UpdateResumeSectionsInput {
   title?: string;
+  rawText?: string;
   summary?: string;
   skills?: string[];
   totalExperienceYears?: number;
@@ -618,8 +619,13 @@ export const updateResumeSectionsService = async (
     parseMode: "USER_VERIFIED",
   };
 
+  const nextRawText =
+    typeof input.rawText === "string" && input.rawText.trim().length > 0
+      ? input.rawText.trim()
+      : existing.rawText;
+
   const parsingQuality = computeResumeParsingQuality({
-    rawText: existing.rawText,
+    rawText: nextRawText,
     skills,
     parsedData: nextParsedData,
     fileSize: existing.fileSize,
@@ -628,6 +634,9 @@ export const updateResumeSectionsService = async (
   const updated = await updateResumeForUser(resumeId, userId, {
     ...(input.title?.trim()
       ? { title: input.title.trim().slice(0, MAX_TITLE_LENGTH) }
+      : {}),
+    ...(typeof input.rawText === "string" && input.rawText.trim().length > 0
+      ? { rawText: nextRawText }
       : {}),
     parsedData: { ...nextParsedData, parsingQuality },
     skills,

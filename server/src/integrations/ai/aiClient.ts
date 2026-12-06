@@ -206,6 +206,20 @@ const runDeterministicE2eMock = (
         question:
           "Follow-up: Walk through a concrete production failure mode you mitigated and the exact metrics you tracked.",
       };
+    } else if (prompt.includes("creating a mock interview plan")) {
+      payload = {
+        company: "Target Company",
+        role: "Software Engineer",
+        matchScore: 70,
+        topSkillGaps: ["docker"],
+        estimatedDuration: 30,
+        difficulty: "MEDIUM",
+        targetSkills: ["react", "typescript", "node.js", "postgresql"],
+        rounds: [
+          { name: "Core Technical & Stack Assessment", duration: 15 },
+          { name: "System Design & Architecture", duration: 15 },
+        ],
+      };
     } else {
       payload = {
         questions: [

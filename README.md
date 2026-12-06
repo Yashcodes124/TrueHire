@@ -150,12 +150,11 @@ npm run build
 Playwright runs 7 specs in `client/tests/e2e/` against PostgreSQL using `AI_E2E_MOCK=true` (deterministic mock AI responses, disabled in production).
 
 ```bash
-# Install Chromium browser once
+# Install Chromium browser once (or set PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH to a preinstalled binary)
 npx --prefix client playwright install --with-deps chromium
 
-# Run E2E suite (client/vite.config.ts serves on port 3000;
-# client/playwright.config.ts defaults PLAYWRIGHT_BASE_URL to http://localhost:5173 unless overridden)
-PLAYWRIGHT_BASE_URL=http://localhost:3000 npm run test:e2e
+# Run full 7-spec E2E suite against PostgreSQL (defaults to http://localhost:3000)
+npm run test:e2e
 ```
 
 ---

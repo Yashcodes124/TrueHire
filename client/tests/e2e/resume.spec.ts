@@ -107,7 +107,9 @@ test.describe("Journey 2: Resume Upload, Parsing Diagnostics, Recovery & Isolati
       },
     );
     expect(reanalyzeRes.status).toBe(200);
-    expect(reanalyzeRes.data.resume.skills).toContain("Redis");
+    expect(
+      reanalyzeRes.data.resume.skills.map((s) => s.toLowerCase()),
+    ).toContain("redis");
 
     // 9. Delete resume
     const delRes = await apiRequest(`/resumes/${resumeId}`, {

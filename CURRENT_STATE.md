@@ -1,7 +1,7 @@
 # CURRENT_STATE.md — TrueHire / Career_Lens
 
-> **Last updated:** 2026-12-05 (UI/UX refinement & verification pass) | **Status:** UI/UX refined across public and authenticated routes; see backend/ops checklist below for remaining deployment items.
-> **Scope:** Repository configuration, backend/frontend source, Prisma schema and migrations, CI/CD workflows, and the UI/UX audit & refinement pass. External account actions and live PostgreSQL E2E runs require an active Postgres instance and were not executed in this local container.
+> **Last updated:** 2026-12-06 (PostgreSQL runtime fix & full Playwright E2E verification) | **Status:** Local PostgreSQL 15 running on `localhost:5433`, all 7 Prisma migrations applied, 98 jobs seeded, and all backend/frontend unit + full PostgreSQL Playwright E2E tests passing; see ops checklist below for external deployment items.
+> **Scope:** Repository configuration, backend/frontend source, Prisma schema and 7 checked-in migrations, CI/CD workflows, UI/UX refinement pass, and full local PostgreSQL Playwright E2E verification (`AI_E2E_MOCK=true`). External provider secret rotation and production Sentry setup remain deployment/ops actions.
 
 ## Latest Checklist Verification
 
@@ -20,11 +20,17 @@ The following are **not verified as fully resolved** from the checked-in code:
 
 ### Verification Run
 
-Checked locally on 2026-12-05 after the UI/UX refinement pass:
+Checked locally on 2026-12-06 against PostgreSQL 15 (`localhost:5433`, all 7 migrations applied via `prisma migrate deploy`, 98 jobs seeded):
 - **Backend unit & integration tests (`npm run test:server`):** 15 files / 113 tests passed.
 - **Frontend unit tests (`npm run test:client`):** 8 files / 34 tests passed.
+- **Full PostgreSQL Playwright E2E suite (`npm run test:e2e` with `AI_E2E_MOCK=true`):** 7 / 7 specs passed (`auth.spec.ts`, `interview-loop.spec.ts`, `jobs-and-matching.spec.ts`, `preparation-proof.spec.ts`, `radar-and-simulator.spec.ts`, `resume.spec.ts`, `security.spec.ts`).
 - **Production build (`npm run build`):** Both `server` (`tsc`) and `client` (`tsc && vite build`) succeeded with zero errors.
-- **Headless Chromium visual & interactive check (`playwright-cli`):** Verified public landing (`/`, dark & Swiss light themes, `3D / 2D` hero view toggle, mobile `390×844` drawer), `/support`, `/login`, and route-mocked authenticated views (`/dashboard`, `/radar`, `/jobs`, `/readiness`, `/applications`, `/interviews`, `Ctrl+K` Command Palette, and mobile workspace drawer) with 0 console errors and 0 horizontal overflow. Live PostgreSQL E2E specs (`npm run test:e2e`) were not executed because PostgreSQL on `localhost:5433` is not running in this environment.
+- **Fixes verified in this pass:**
+  - `client/src/features/auth/AuthContext.tsx`: Guarded boot `/auth/me` hydration against unmounted effects and transient/aborted network errors so valid tokens in `localStorage` are only cleared on genuine `401`/`403` authentication failures.
+  - `server/src/services/resume/resumeService.ts`: Persisted optional `rawText` updates in `PATCH /api/resumes/:id/sections` so subsequent `POST /api/resumes/:id/reanalyze` calls reflect edited resume text.
+  - `server/src/integrations/ai/aiClient.ts`: Added deterministic mock interview plan support in `AI_E2E_MOCK=true` for non-custom `POST /api/interviews` requests.
+  - `client/playwright.config.ts` & `client/tests/e2e/`: Aligned default `PLAYWRIGHT_BASE_URL` to `http://localhost:3000`, added optional `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` support, updated adaptive follow-up/auth/resume/security assertions, and isolated E2E helper login IPs (`X-Forwarded-For`) so running all 7 specs does not exhaust `authLimiter`.
+- **Headless Chromium visual & interactive check (`playwright-cli`):** Verified public landing (`/`, dark & Swiss light themes, `3D / 2D` hero view toggle, mobile `390×844` drawer), `/support`, `/login`, and authenticated views with 0 console errors and 0 horizontal overflow.
 
 ---
 
@@ -53,7 +59,7 @@ Resume Upload → Deterministic Job Matching → Skill Gap Prioritization → Us
 | **File Upload & Parsing** | Multer 2 (memory storage, 5 MB limit) + pdf-parse 2 + mammoth 1.12 | In-memory PDF and DOCX text extraction (≥40 chars required) |
 | **AI / LLM** | OpenAI-compatible SDK (openai v7) | Provider selection for Groq, NVIDIA NIM, Gemini, or Ollama; Groq additionally supports task tiers and a fast-model fallback |
 | **Validation & Security** | Zod 3, Helmet 7, strict CORS, express-rate-limit 7 | Rate-limit tiers (`globalRateLimiter`, `authLimiter`, `uploadLimiter`, `aiLimiter`) |
-| **Testing** | Vitest, Supertest, Playwright | Backend: 15 suites / 113 tests; frontend unit: 8 suites / 34 tests; Playwright: 7 E2E specs in `client/tests/e2e/` (require Postgres) |
+| **Testing** | Vitest, Supertest, Playwright | Backend: 15 suites / 113 tests; frontend unit: 8 suites / 34 tests; Playwright: 7/7 E2E specs in `client/tests/e2e/` verified against PostgreSQL 15 (`AI_E2E_MOCK=true`) |
 | **CI/CD** | GitHub Actions | CI verifies server/client; CD verifies then triggers optional Render/Vercel deploy hooks |
 | **Monitoring** | Sentry initialization scaffolding | SDK dependencies are absent from package manifests; not yet verified operational |
 | **Deployment Configs** | `render.yaml` (Backend) + `client/vercel.json` (Frontend SPA) | Deployment configuration exists; production migrations and environment settings still need verification |
@@ -180,7 +186,7 @@ Career_Lens/
 | **Interview Evaluation & Profile Write-Back** | ✅ E2E flow present; production schema migration pending | BE: `services/interviewService.ts`, `repositories/skillRepository.ts`, `services/skills/skillEvidence.ts` FE: `features/interview/InterviewEvaluationPage.tsx` | Final report requires a completed interview; validates AI output; transactionally saves the report and upserts `UserSkill` evidence. The UI invalidates readiness/application caches after loading/generating a report. | Evaluation evidence is limited to dictionary matches. The evaluation JSON model combines sub-scores and narrative fields. Current migration history does not include all schema edits required by the application. |
 | **Saved Jobs & Application Tracker** | ✅ Fully wired | BE: job/application controllers, services, repositories; FE: `features/jobs/`, `features/tracker/` | Saved jobs and applications are user-scoped; repeated save/apply/match operations use upserts where appropriate. Status updates validate against `ApplicationStatus`; delete application endpoint exists. Debug request-body logging reported previously is absent from the current `applicationController.ts`. | Saved jobs and applications remain separate records. No bulk updates or archive state. |
 | **UI Design System & Layout Shell** | ✅ Refined dual-theme system | FE: `App.tsx` (`WorkspaceLayout`), `components/layout/{AppShell,Sidebar,TopNav,MobileNav,CommandPalette,PageHeader,ContentContainer}.tsx`, `components/ui/{Primitives,ThemeToggle,AmbientBackdrop,SmoothScrollProvider}.tsx`, `features/landing/{MarketingShell,LandingPage,hero3d/HeroSignalShowcase}.tsx` | Dual Obsidian Dark & Swiss Ivory/Klein Cobalt theme tokens (`--tooltip-bg`/`--tooltip-text`), persistent authenticated `WorkspaceLayout` (`<Outlet />`), WCAG focus-trapped `Modal`/`Drawer` with Lenis scroll containment (`data-lenis-prevent`), Lenis scoped strictly to public marketing routes, global `ToastContext` feedback across all flows, accessible tablist quadrants on Role-Fit Radar, and `3D / 2D` view mode toggle on the hero verification stack. | `NavBar.tsx` remains legacy/unused at the root of `components/`. No separate Storybook catalog is configured. |
-| **Testing, CI/CD & Monitoring** | ✅ Builds/unit tests verified; Postgres E2E requires DB | Backend: 15 Vitest suites (113 tests); client: 8 Vitest suites (34 tests) + 7 Playwright E2E specs; `.github/workflows/ci.yml`, `cd.yml`, `e2e.yml` | Local verification (2026-12-05) passed: server 113/113 tests & build, client 34/34 unit tests & production build, plus headless Chromium visual/interactive checks across public and route-mocked workspace views (0 console errors, 0 horizontal overflow). | Full PostgreSQL Playwright E2E suite (`npm run test:e2e`) was not run here because Postgres (`localhost:5433`) is offline in this environment. Sentry SDK monitoring remains unverified unless configured in deployment. |
+| **Testing, CI/CD & Monitoring** | ✅ Builds, unit tests & Postgres E2E verified | Backend: 15 Vitest suites (113 tests); client: 8 Vitest suites (34 tests) + 7 Playwright E2E specs; `.github/workflows/ci.yml`, `cd.yml`, `e2e.yml` | Local verification (2026-12-06) passed: server 113/113 tests & build, client 34/34 unit tests & production build, and all 7/7 full PostgreSQL Playwright E2E specs (`npm run test:e2e` with `AI_E2E_MOCK=true`) against PostgreSQL 15 on `localhost:5433`. | Live third-party AI provider calls require setting an external provider API key (`GROQ_API_KEY`, `NVIDIA_API_KEY`, or `GEMINI_API_KEY`) or local Ollama. Sentry SDK monitoring remains unverified unless configured in deployment. |
 
 ---
 

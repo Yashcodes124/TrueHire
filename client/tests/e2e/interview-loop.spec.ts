@@ -88,28 +88,32 @@ test.describe("Journey 4: Full Interview Closed Loop & Adaptive Follow-Ups", () 
     expect(q1Res.data.data.adaptiveFollowUp?.triggered).toBe(true);
     expect(q1Res.data.data.adaptiveFollowUp?.trigger).toBe("VAGUE_ANSWER");
 
-    // 3. Answer all remaining questions (including the dynamically inserted adaptive follow-up)
-    let session = await apiRequest<{
-      data: {
-        status: string;
-        questions: Array<{ id: string; answer: string | null }>;
-      };
-    }>(`/interviews/${interviewId}`, { token: userA.token });
+    // 3. Answer all remaining questions (including any dynamically inserted adaptive follow-ups)
+    for (let step = 0; step < 12; step++) {
+      const session = await apiRequest<{
+        data: {
+          status: string;
+          questions: Array<{ id: string; answer: string | null }>;
+        };
+      }>(`/interviews/${interviewId}`, { token: userA.token });
 
-    for (const q of session.data.data.questions) {
-      if (!q.answer) {
-        await apiRequest(
-          `/interviews/${interviewId}/questions/${q.id}/answer`,
-          {
-            method: "POST",
-            token: userA.token,
-            body: {
-              answer:
-                "E2E_STRONG Implemented Docker multi-stage containers, PostgreSQL B-tree indexing, and idempotent Redis rate limiting with p99 latency under 45ms.",
-            },
-          },
-        );
+      const nextUnanswered = session.data.data.questions.find((q) => !q.answer);
+      if (!nextUnanswered || session.data.data.status === "COMPLETED") {
+        break;
       }
+
+      const ansRes = await apiRequest(
+        `/interviews/${interviewId}/questions/${nextUnanswered.id}/answer`,
+        {
+          method: "POST",
+          token: userA.token,
+          body: {
+            answer:
+              "E2E_STRONG Implemented Docker multi-stage containers, PostgreSQL B-tree indexing, and idempotent Redis rate limiting with p99 latency under 45ms.",
+          },
+        },
+      );
+      expect(ansRes.status).toBe(200);
     }
 
     // 4. Generate final evaluation & view structured transcript in UI
@@ -131,7 +135,7 @@ test.describe("Journey 4: Full Interview Closed Loop & Adaptive Follow-Ups", () 
     // 5. Verify Skill Profile updated & re-running match improves score from 40% -> 80% (4/5)
     await page.goto("/dashboard");
     await expect(
-      page.getByText(/Verified Strengths/i),
+      page.getByText(/Verified Strengths/i).first(),
     ).toBeVisible();
 
     const updatedMatch = await apiRequest<{ data: { score: number } }>(

@@ -174,9 +174,9 @@ Server variables are validated at startup by `server/src/config/env.ts` (empty s
 | `npm run build:server` / `npm run build:client` | Builds backend or frontend individually. |
 | `npm run lint` | Runs TypeScript builds across both workspaces. |
 | `npm start` | Starts compiled backend (`node server/dist/index.js`). |
-| `npm run test:server` | Runs backend Vitest suite (15 files in `server/src/__tests__/`). |
-| `npm run test:client` | Runs frontend Vitest unit tests (7 files in `client/src/__tests__/`, including 3D scene model tests). |
-| `npm run test:e2e` | Runs Playwright E2E suite (7 specs in `client/tests/e2e/`). |
+| `npm run test:server` | Runs backend Vitest suite (15 files / 113 tests in `server/src/__tests__/`). |
+| `npm run test:client` | Runs frontend Vitest unit tests (8 files / 34 tests in `client/src/__tests__/`, including 3D scene model, theme, and toast tests). |
+| `npm run test:e2e` | Runs Playwright E2E suite (7 specs in `client/tests/e2e/` against PostgreSQL on `http://localhost:3000` with `AI_E2E_MOCK=true`). |
 
 ### Workspace-Specific Scripts
 
@@ -193,8 +193,8 @@ Server variables are validated at startup by `server/src/config/env.ts` (empty s
   `server/prisma/schema.prisma` references both `DATABASE_URL` and `DIRECT_URL`. When running Prisma CLI commands directly (`npx --prefix server prisma migrate deploy`), ensure `DIRECT_URL` is uncommented in `server/.env` (it can match `DATABASE_URL` for local Docker Postgres).
 - **CORS error (`CORS not allowed`) in the browser:**
   Ensure the browser origin (e.g., `http://localhost:3000`) is listed in `CLIENT_URL` inside `server/.env`, or rely on the Vite `/api` proxy by leaving `VITE_API_BASE_URL` unset during local dev.
-- **Playwright E2E tests cannot reach the frontend:**
-  `client/vite.config.ts` serves Vite on port `3000`, whereas `client/playwright.config.ts` defaults `PLAYWRIGHT_BASE_URL` to `http://localhost:5173`. Run with `PLAYWRIGHT_BASE_URL=http://localhost:3000` (and ensure `CLIENT_URL` includes `http://localhost:3000`) or start Vite on `5173` when running Playwright locally.
+- **Playwright E2E tests fail to launch Chromium or connect to the backend:**
+  `client/playwright.config.ts` defaults `PLAYWRIGHT_BASE_URL` to `http://localhost:3000` and boots the server with `AI_E2E_MOCK=true`. Ensure PostgreSQL is running with `DATABASE_URL` and `DIRECT_URL` set (and stop any non-mock server already listening on port `5000` so Playwright can start the server with `AI_E2E_MOCK=true`). If using a preinstalled Chromium binary, pass `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/path/to/chromium`.
 - **Resume upload fails with `NO_READABLE_TEXT`:**
   Scanned image-only PDFs are not supported (there is no OCR fallback). Upload a text-based PDF/DOCX with at least 40 readable non-whitespace characters, or use the paste-text tab (`POST /api/resumes/paste`).
 - **Sentry warnings on startup (`@sentry/node is not installed yet`):**

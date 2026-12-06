@@ -109,7 +109,7 @@ test.describe("Journey 7: Security, Cross-User Isolation, RBAC, CORS & Error San
     expect(rateLimitMessage).toMatch(/Too many authentication attempts/i);
 
     // 6. Raw AI/provider error is never exposed in API/UI responses
-    const aiFailRes = await apiRequest<{ message?: string; error?: string }>(
+    const pasteFallbackRes = await apiRequest<{ message?: string; error?: string }>(
       "/resumes/paste",
       {
         method: "POST",
@@ -118,6 +118,29 @@ test.describe("Journey 7: Security, Cross-User Isolation, RBAC, CORS & Error San
           title: "Trigger Error",
           rawText:
             "Experience\nE2E_FORCE_AI_ERROR Senior Engineer building cloud systems with React and Node.js.",
+        },
+      },
+    );
+    expect([201, 503]).toContain(pasteFallbackRes.status);
+    const pasteSerialized = JSON.stringify(pasteFallbackRes.data);
+    expect(pasteSerialized).not.toContain("sk_live_998877");
+    expect(pasteSerialized).not.toContain("UPSTREAM_PROVIDER_SECRET_KEY");
+
+    const startedIvA = await apiRequest<{
+      data: { interview: { questions: Array<{ id: string }> } };
+    }>(`/interviews/${ivAId}/start`, {
+      method: "POST",
+      token: userA.token,
+    });
+    const firstQId = startedIvA.data.data.interview.questions[0].id;
+    const aiFailRes = await apiRequest<{ message?: string; error?: string }>(
+      `/interviews/${ivAId}/questions/${firstQId}/answer`,
+      {
+        method: "POST",
+        token: userA.token,
+        body: {
+          answer:
+            "E2E_FORCE_AI_ERROR Designed resilient event-driven microservices with idempotency keys.",
         },
       },
     );

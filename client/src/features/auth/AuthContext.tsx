@@ -20,6 +20,7 @@ import {
   logoutApi,
 } from "../../services/authApi";
 import {
+  ApiError,
   clearAuthToken,
   getAuthToken,
   setAuthToken,
@@ -67,29 +68,58 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
 
   // Initialize and verify existing token on app boot
   useEffect(() => {
+    let cancelled = false;
+
     async function loadUser() {
       const storedToken = getAuthToken();
       if (!storedToken) {
-        setIsLoading(false);
+        if (!cancelled) {
+          setIsLoading(false);
+        }
         return;
       }
 
       try {
         const userData = await fetchMeApi();
+        if (cancelled) {
+          return;
+        }
+        const activeToken = getAuthToken();
+        if (!activeToken) {
+          return;
+        }
         setUser(userData);
-        setToken(getAuthToken());
+        setToken(activeToken);
       } catch (err: unknown) {
+        if (cancelled) {
+          return;
+        }
+        const currentToken = getAuthToken();
+        const isAuthFailure =
+          err instanceof ApiError && (err.status === 401 || err.status === 403);
         console.warn("Failed to hydrate auth user from stored token:", err);
-        clearAuthToken();
-        queryClient.clear();
-        setToken(null);
-        setUser(null);
+        if (isAuthFailure && (!currentToken || currentToken === storedToken)) {
+          clearAuthToken();
+          queryClient.clear();
+          setToken(null);
+          setUser(null);
+        } else if (!currentToken) {
+          queryClient.clear();
+          setToken(null);
+          setUser(null);
+        }
       } finally {
-        setIsLoading(false);
+        if (!cancelled) {
+          setIsLoading(false);
+        }
       }
     }
 
     void loadUser();
+
+    return () => {
+      cancelled = true;
+    };
   }, [queryClient]);
 
   const login = useCallback(

@@ -13,7 +13,8 @@ test.describe("Journey 1: Auth, Session Recovery & Refresh-Token Rotation", () =
     await page.goto("/register");
     await page.getByLabel(/full name/i).fill("New Candidate");
     await page.getByLabel(/email/i).fill(uniqueEmail);
-    await page.getByLabel(/password/i).fill("StrongPass@123");
+    await page.getByLabel(/^password$/i).fill("StrongPass@123");
+    await page.getByLabel(/confirm password/i).fill("StrongPass@123");
     await page
       .getByRole("button", { name: /create account|register|sign up/i })
       .click();
@@ -41,13 +42,13 @@ test.describe("Journey 1: Auth, Session Recovery & Refresh-Token Rotation", () =
     await authenticatePage(page, session);
     await page.goto("/dashboard");
     await expect(
-      page.getByRole("heading", { name: /Verified Skill Profile/i }),
+      page.getByRole("heading", { level: 1, name: /Verified Skill Profile/i }),
     ).toBeVisible();
 
     // 4. Refresh page while authenticated
     await page.reload();
     await expect(
-      page.getByRole("heading", { name: /Verified Skill Profile/i }),
+      page.getByRole("heading", { level: 1, name: /Verified Skill Profile/i }),
     ).toBeVisible();
 
     // 5. Simulate expired access token -> apiClient automatically refreshes once using refreshToken

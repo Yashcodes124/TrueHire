@@ -2,6 +2,8 @@
 import process from "node:process";
 import { defineConfig, devices } from "@playwright/test";
 
+const baseURL = process.env.PLAYWRIGHT_BASE_URL || "http://localhost:3000";
+
 export default defineConfig({
   testDir: "./tests/e2e",
   testMatch: "**/*.spec.ts",
@@ -12,9 +14,12 @@ export default defineConfig({
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
   globalSetup: "./tests/e2e/global-setup.ts",
   use: {
-    baseURL: process.env.PLAYWRIGHT_BASE_URL || "http://localhost:5173",
+    baseURL,
     trace: "on-first-retry",
     screenshot: "only-on-failure",
+    launchOptions: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
+      ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH }
+      : undefined,
   },
   projects: [
     {
@@ -32,13 +37,14 @@ export default defineConfig({
         ...process.env,
         NODE_ENV: "development",
         AI_E2E_MOCK: "true",
+        ENABLE_STARTUP_JOB_SYNC: "false",
         PORT: "5000",
-        CLIENT_URL: "http://localhost:5173",
+        CLIENT_URL: `${baseURL},http://localhost:3000,http://localhost:5173`,
       },
     },
     {
       command: "npm run dev",
-      url: "http://localhost:5173",
+      url: baseURL,
       reuseExistingServer: !process.env.CI,
       timeout: 60_000,
     },
