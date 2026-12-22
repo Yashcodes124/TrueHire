@@ -13,6 +13,8 @@ TrueHire uses a single OpenAI-compatible abstraction (`openai` v7) across four i
 | **Google Gemini** (`gemini`) | `geminiClient.ts` | `GEMINI_API_KEY` or `AI_API_KEY` | `https://generativelanguage.googleapis.com/v1beta/openai/` | `gemini-flash-latest` (`GEMINI_MODEL`) |
 | **Ollama** (`ollama`) | `ollamaClient.ts` | `OLLAMA_BASE_URL` set or `AI_PROVIDER=ollama` | `http://localhost:11434/v1` | `qwen3:4b` (`OLLAMA_MODEL`) |
 
+When `AI_PROVIDER` is omitted, both `server/src/config/env.ts` (`resolveAiProviderAndKey()`) and `server/src/integrations/ai/aiClient.ts` (`resolvePrimaryProvider()`) auto-detect the primary provider in the same order: `GROQ_API_KEY` → `GEMINI_API_KEY` → `NVIDIA_API_KEY` → `groq`. Both `GET /api/health` and `GET /api/admin/overview` report the resolved provider name and key-presence boolean without exposing secret values.
+
 ### Task Tier Routing (Groq)
 
 Groq supports three task tiers (`GroqTaskTier = "default" | "fast" | "evaluation"`):

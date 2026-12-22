@@ -157,6 +157,37 @@ npx --prefix client playwright install --with-deps chromium
 npm run test:e2e
 ```
 
+> **Note:** Neither `client/` nor `server/` currently ships an ESLint config file (`eslint.config.*` / `.eslintrc.*`). Root `npm run lint` runs TypeScript type-checking and Vite production build (`server` `tsc` + `client` `tsc && vite build`).
+
+---
+
+## Application Feature & Page Inventory
+
+| Route | Purpose | Main Interactions | Data / External Dependencies | Implementation Status | Known Limitations |
+| --- | --- | --- | --- | --- | --- |
+| `/` | Public landing showcase | Hero `3D / 2D` toggle, theme toggle, CTAs | Static assets; optional WebGL Three.js | Implemented | Falls back to 2D diagram when WebGL/reduced-motion blocks 3D |
+| `/support`, `/contact` | Support / contact form | Validation, compose mailto draft | None (client-only) | Implemented (client-only) | Opens `mailto:support@truehire.dev`; no backend ticket endpoint |
+| `/login`, `/register` | Authentication | Sign in, register, validation errors | PostgreSQL (`users`), JWT | Implemented | Requires live PostgreSQL |
+| `/onboarding` | Initial profile setup | Set target role, locations, experience | PostgreSQL (`users`) | Implemented | Protected route |
+| `/dashboard` | Workspace overview | Readiness KPIs, activity, quick actions | `/api/readiness`, `/resumes`, `/applications`, `/jobs` | Implemented | Requires live PostgreSQL |
+| `/resume` | Resume intelligence | Upload PDF/DOCX (`<=5 MB`), paste text, re-analyze, edit sections, delete | PostgreSQL (`resumes`), AI provider | Implemented | Skill confirm/remove/custom edits use `localStorage`; Education editor inputs not rendered |
+| `/jobs` | Job discovery | Search/filter, save/unsave, import external URL, open match | PostgreSQL (`jobs`, `saved_jobs`), ATS sync | Implemented | In-process sync timer only; curated fallback jobs included in sync |
+| `/saved-jobs` | Bookmarked roles | View/unsave bookmarked postings | PostgreSQL (`saved_jobs`) | Implemented | Separate from tracked applications |
+| `/radar` | Role-Fit Radar | 5 strategic buckets comparing resume vs verified evidence | PostgreSQL (`jobs`, `resumes`, `user_skills`) | Implemented | Deterministic; excludes `INSUFFICIENT_DATA` roles |
+| `/matches/:jobId` | Job match breakdown | Deterministic score, tactical matrix, what-if simulator | PostgreSQL, `/api/matches`, `/api/matches/simulate` | Implemented | Unverified weighting differs: matching `0.5` vs readiness `0.4` |
+| `/skill-gaps/:jobId` (alias `/skill-gap/:jobId`) | Skill-gap analysis & proof | Priority gaps, resources, submit skill proof, start interview | PostgreSQL (`user_skills`, `applications`) | Implemented | Static `skillResources.ts` links |
+| `/tailor/:jobId` | Resume tailoring workbench | Accept/edit evidence-bounded bullets, export/apply | PostgreSQL (`resumes`, `jobs`) | Implemented (deterministic) | No LLM rewriting |
+| `/readiness` (alias `/skills`) | Readiness ledger | Defensibility score, offense targets, interview history, submit proof | PostgreSQL (`user_skills`, `resumes`, `applications`, `interviews`) | Implemented | Requires live PostgreSQL |
+| `/interviews` | Mock interview hub | List past sessions, create targeted interview | PostgreSQL (`interviews`), AI provider | Implemented | Needs application + resume |
+| `/interviews/:interviewId/prep` | Interview plan preview | Inspect/start interview plan | PostgreSQL (`interviews`) | Implemented | Requires live PostgreSQL |
+| `/interviews/:interviewId/live` | Live mock interview | Sequential answer submit, adaptive follow-ups, drafts | PostgreSQL (`interview_questions`), AI provider | Implemented | Drafts saved in `localStorage` (`truehire_interview_draft_*`) |
+| `/interviews/:interviewId/evaluation` | Final rubric report | 5-dimension evaluation, Markdown export, skill write-back | PostgreSQL (`evaluations`, `user_skills`), AI provider | Implemented | Requires completed session |
+| `/applications` | Application tracker | Kanban/table status transitions (`SAVED`..`REJECTED`), notes, delete | PostgreSQL (`applications`) | Implemented | Notes & status history stored in `localStorage`, not DB |
+| `/ontology` | Skill ontology & audit | Browse 348 canonical skills, review queue (admin resolve) | PostgreSQL (`ontology_aliases`, `jobs`, `resumes`) | Implemented | Resolve action requires `ADMIN` role |
+| `/admin` | Admin operations console | System health, ATS sync run, AI/resume/match/funnel telemetry | PostgreSQL audit tables, `requireRole("ADMIN")` | Implemented | Sentry card reflects env var presence; SDK not installed |
+| `/profile`, `/profile-setup` | User profile & settings | View/edit name, email, target role, locations, experience | PostgreSQL (`users`) | Implemented | No password-change UI or email verification |
+| `*` | 404 fallback | Back to Dashboard button | None | Implemented | Static fallback |
+
 ---
 
 ## Documentation
@@ -168,3 +199,4 @@ npm run test:e2e
 | [Local Setup & Environment](./docs/setup.md) | Step-by-step setup, full environment variable table from `.env.example` and `server/src/config/env.ts`, npm scripts, and troubleshooting. |
 | [AI Models & Telemetry](./docs/ai-models.md) | Multi-provider routing (`groq`, `nvidia`, `gemini`, `ollama`), Groq task tiers, JSON repair & Zod validation, and `AiRequestAudit` telemetry. |
 | [Deployment Guide](./docs/deployment.md) | Render (`render.yaml`) and Vercel (`client/vercel.json`) deployment, fail-closed production env checks, Docker Compose, and GitHub Actions CI/CD. |
+| [Current State & Audit Notes](./CURRENT_STATE.md) | Verified repository status, test runs, known limitations, and operational caveats. |

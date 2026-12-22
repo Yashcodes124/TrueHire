@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   buildScoreDecomposition,
   buildSkillEvidenceAudit,
@@ -411,8 +411,31 @@ describe("Audit Closure Verification Suite (Items 1–14)", () => {
 
   // 7. AI Provider Failover & Malformed JSON Retry
   describe("7. AI Provider Failover & Malformed JSON Retry", () => {
-    it("fails over from primary provider to secondary provider when primary times out", async () => {
+    const originalAiProvider = process.env.AI_PROVIDER;
+    const originalAiTestFailover = process.env.AI_TEST_FAILOVER;
+
+    beforeEach(() => {
+      process.env.AI_PROVIDER = "groq";
       process.env.AI_TEST_FAILOVER = "true";
+      vi.spyOn(geminiClient, "callGeminiCompletion").mockRejectedValue(
+        new Error("Gemini should not be invoked during Groq failover unit test"),
+      );
+    });
+
+    afterEach(() => {
+      if (originalAiProvider === undefined) {
+        delete process.env.AI_PROVIDER;
+      } else {
+        process.env.AI_PROVIDER = originalAiProvider;
+      }
+      if (originalAiTestFailover === undefined) {
+        delete process.env.AI_TEST_FAILOVER;
+      } else {
+        process.env.AI_TEST_FAILOVER = originalAiTestFailover;
+      }
+    });
+
+    it("fails over from primary provider to secondary provider when primary times out", async () => {
       vi.spyOn(groqClient, "isGroqConfigured").mockReturnValue(true);
       vi.spyOn(nvidiaClient, "isNvidiaConfigured").mockReturnValue(true);
       vi.spyOn(geminiClient, "isGeminiConfigured").mockReturnValue(false);
@@ -435,7 +458,6 @@ describe("Audit Closure Verification Suite (Items 1–14)", () => {
     });
 
     it("retries once on malformed JSON and throws sanitized AppError if both providers fail", async () => {
-      process.env.AI_TEST_FAILOVER = "true";
       vi.spyOn(groqClient, "isGroqConfigured").mockReturnValue(true);
       vi.spyOn(nvidiaClient, "isNvidiaConfigured").mockReturnValue(false);
       vi.spyOn(geminiClient, "isGeminiConfigured").mockReturnValue(false);

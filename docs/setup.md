@@ -122,7 +122,7 @@ Server variables are validated at startup by `server/src/config/env.ts` (empty s
 
 | Variable | Required | Default (`env.ts`) | Notes |
 | --- | --- | --- | --- |
-| `AI_PROVIDER` | No | `groq` | Primary provider: `groq`, `nvidia`, `gemini`, or `ollama`. |
+| `AI_PROVIDER` | No | Auto-detect (`groq` -> `gemini` -> `nvidia` -> `groq`) | Explicit primary provider (`groq`, `nvidia`, `gemini`, or `ollama`). Both `env.ts` and `aiClient.ts` share this fallback order when omitted. |
 | `AI_API_KEY` | Optional | — | Shared fallback key if provider-specific key is unset. |
 | `AI_BASE_URL` | Optional | Provider default | Optional OpenAI-compatible endpoint override. |
 | `AI_MODEL` | Optional | Provider default | Optional primary model override. |
@@ -155,7 +155,7 @@ Server variables are validated at startup by `server/src/config/env.ts` (empty s
 | `LEVER_API_KEY` | Optional | — | Optional Lever API key. |
 | `ASHBY_API_KEY` | Optional | — | Optional Ashby API key. |
 | `ENABLE_STARTUP_JOB_SYNC` | No | `true` | Set `false` to disable the 15-second post-boot ATS sync (`npm run dev` sets this to `false`). |
-| `JOB_SYNC_INTERVAL_HOURS` | No | `6` (`env.ts`) / `24` (`jobSyncScheduler.ts` fallback) | Interval in hours for recurring in-process ATS sync. |
+| `JOB_SYNC_INTERVAL_HOURS` | No | `6` | Interval in hours for recurring in-process ATS sync (`env.ts` and `jobSyncScheduler.ts` aligned at `6`). |
 | `SENTRY_DSN` | Optional | — | Server Sentry DSN. Requires installing `@sentry/node` in `server/` (not pre-installed). |
 | `VITE_SENTRY_DSN` | Optional | — | Client Sentry DSN. Requires installing `@sentry/react` in `client/` (not pre-installed). |
 | `VITE_API_BASE_URL` | Prod client | `/api` (uses Vite dev proxy locally) | Full API base URL for deployed SPA (e.g., `https://truehire-api.onrender.com/api`). |
@@ -172,16 +172,16 @@ Server variables are validated at startup by `server/src/config/env.ts` (empty s
 | `npm run dev:server` / `npm run dev:client` | Starts backend or frontend individually. |
 | `npm run build` | Compiles both `server/` (`tsc`) and `client/` (`tsc && vite build`). |
 | `npm run build:server` / `npm run build:client` | Builds backend or frontend individually. |
-| `npm run lint` | Runs TypeScript builds across both workspaces. |
+| `npm run lint` | Runs TypeScript builds across both workspaces (no ESLint config file currently exists in either workspace). |
 | `npm start` | Starts compiled backend (`node server/dist/index.js`). |
-| `npm run test:server` | Runs backend Vitest suite (15 files / 113 tests in `server/src/__tests__/`). |
+| `npm run test:server` | Runs backend Vitest suite (15 files / 117 tests in `server/src/__tests__/`; `vitest.config.ts` pins `NODE_ENV=test`). |
 | `npm run test:client` | Runs frontend Vitest unit tests (8 files / 34 tests in `client/src/__tests__/`, including 3D scene model, theme, and toast tests). |
 | `npm run test:e2e` | Runs Playwright E2E suite (7 specs in `client/tests/e2e/` against PostgreSQL on `http://localhost:3000` with `AI_E2E_MOCK=true`). |
 
 ### Workspace-Specific Scripts
 
 - **Server (`server/package.json`):** `dev`, `build`, `start`, `test`, `lint`, `lint:fix`, `format`, `prisma:generate`, `prisma:migrate`, `prisma:seed`, `prisma:push`, `prisma:studio`.
-- **Client (`client/package.json`):** `dev`, `build`, `preview`, `test`, `test:e2e`, `lint`, `lint:fix`, `format`.
+- **Client (`client/package.json`):** `dev`, `build`, `preview`, `test`, `test:e2e`, `lint`, `lint:fix`, `format`. (Note: `client` uses ESLint v10 with legacy `--ext ts,tsx` flags and has no `eslint.config.*` file yet.)
 
 ---
 

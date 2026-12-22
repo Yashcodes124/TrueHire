@@ -108,7 +108,7 @@ export const getAdminOverviewService = async () => {
     },
     aiProvider: {
       configured: Boolean(env.resolvedAiApiKey),
-      primaryProvider: process.env.AI_PROVIDER || "groq",
+      primaryProvider: env.resolvedAiProvider,
       requestsLast24h: effectiveTotal,
       failedLast24h: aiFailed24h,
       errorRatePct,

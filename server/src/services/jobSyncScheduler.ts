@@ -1,6 +1,6 @@
 import { syncAllSoftwareJobs } from "./greenhouseSyncService";
 
-const DEFAULT_SYNC_INTERVAL_HOURS = 24;
+const DEFAULT_SYNC_INTERVAL_HOURS = 6;
 let syncTimer: NodeJS.Timeout | null = null;
 
 export const startJobSyncScheduler = (): void => {

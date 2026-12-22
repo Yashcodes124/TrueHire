@@ -57,6 +57,7 @@ app.get("/api/health", async (_req: Request, res: Response) => {
       environment: env.NODE_ENV,
       database: "connected",
       aiConfigured: Boolean(env.resolvedAiApiKey),
+      aiProvider: env.resolvedAiProvider,
       aiReliability: getAiReliabilitySnapshot(),
     });
   } catch (error) {

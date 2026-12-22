@@ -17,6 +17,7 @@ import { requireRole } from "../middleware/requireRole";
 import { authLimiter } from "../middleware/rateLimit";
 import { parseJobQuery } from "../utils/jobQuery";
 import { saveJobService } from "../services/savedJobService";
+import { resolveAiProviderAndKey } from "../config/env";
 
 const callRole = (role: string | undefined, required: "ADMIN" | "USER") => {
   const status = vi.fn().mockReturnThis();
@@ -118,5 +119,69 @@ describe("saveJobService", () => {
     m.saveJob.mockResolvedValue({ id: "s1" });
     await saveJobService("u1", "j1");
     expect(m.saveJob).toHaveBeenCalledWith("u1", "j1");
+  });
+});
+
+describe("resolveAiProviderAndKey", () => {
+  it("auto-detects GEMINI_API_KEY when AI_PROVIDER is omitted", () => {
+    expect(
+      resolveAiProviderAndKey(
+        {},
+        {
+          AI_PROVIDER: "groq",
+          GEMINI_API_KEY: "test-gemini-placeholder",
+        },
+      ),
+    ).toEqual({
+      provider: "gemini",
+      apiKey: "test-gemini-placeholder",
+    });
+  });
+
+  it("prefers GROQ_API_KEY over GEMINI_API_KEY and NVIDIA_API_KEY when AI_PROVIDER is omitted", () => {
+    expect(
+      resolveAiProviderAndKey(
+        {},
+        {
+          AI_PROVIDER: "groq",
+          GROQ_API_KEY: "test-groq-placeholder",
+          GEMINI_API_KEY: "test-gemini-placeholder",
+          NVIDIA_API_KEY: "test-nvidia-placeholder",
+        },
+      ),
+    ).toEqual({
+      provider: "groq",
+      apiKey: "test-groq-placeholder",
+    });
+  });
+
+  it("respects explicit AI_PROVIDER even when another provider key exists", () => {
+    expect(
+      resolveAiProviderAndKey(
+        { AI_PROVIDER: "nvidia" },
+        {
+          AI_PROVIDER: "nvidia",
+          GROQ_API_KEY: "test-groq-placeholder",
+          NVIDIA_API_KEY: "test-nvidia-placeholder",
+        },
+      ),
+    ).toEqual({
+      provider: "nvidia",
+      apiKey: "test-nvidia-placeholder",
+    });
+  });
+
+  it("returns empty apiKey when no keys are configured", () => {
+    expect(
+      resolveAiProviderAndKey(
+        {},
+        {
+          AI_PROVIDER: "groq",
+        },
+      ),
+    ).toEqual({
+      provider: "groq",
+      apiKey: "",
+    });
   });
 });

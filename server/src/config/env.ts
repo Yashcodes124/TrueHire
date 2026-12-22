@@ -206,33 +206,71 @@ if (prodErrors.length > 0) {
   process.exit(1);
 }
 
-const resolveActiveApiKey = (): string => {
-  switch (rawEnv.AI_PROVIDER) {
-    case "groq":
-      return rawEnv.GROQ_API_KEY || rawEnv.AI_API_KEY || "";
-    case "nvidia":
-      return rawEnv.NVIDIA_API_KEY || rawEnv.AI_API_KEY || "";
-    case "gemini":
-      return rawEnv.GEMINI_API_KEY || rawEnv.AI_API_KEY || "";
-    case "ollama":
-      return "ollama";
-    default:
-      return (
-        rawEnv.GROQ_API_KEY ||
-        rawEnv.NVIDIA_API_KEY ||
-        rawEnv.GEMINI_API_KEY ||
-        rawEnv.AI_API_KEY ||
-        rawEnv.OPENAI_API_KEY ||
-        ""
-      );
-  }
-};
+export function resolveAiProviderAndKey(
+  sourceEnv: NodeJS.ProcessEnv,
+  config: Pick<
+    typeof rawEnv,
+    | "AI_PROVIDER"
+    | "GROQ_API_KEY"
+    | "NVIDIA_API_KEY"
+    | "GEMINI_API_KEY"
+    | "AI_API_KEY"
+    | "OPENAI_API_KEY"
+  >,
+): { provider: AiProvider; apiKey: string } {
+  const explicitProviderRaw = (sourceEnv.AI_PROVIDER || "")
+    .trim()
+    .toLowerCase();
+  const explicitParsed = aiProviderEnum.safeParse(explicitProviderRaw);
 
-const resolvedApiKey = resolveActiveApiKey();
+  let provider: AiProvider;
+  if (explicitParsed.success) {
+    provider = explicitParsed.data;
+  } else if (config.GROQ_API_KEY) {
+    provider = "groq";
+  } else if (config.GEMINI_API_KEY) {
+    provider = "gemini";
+  } else if (config.NVIDIA_API_KEY) {
+    provider = "nvidia";
+  } else {
+    provider = config.AI_PROVIDER;
+  }
+
+  let apiKey = "";
+  switch (provider) {
+    case "groq":
+      apiKey = config.GROQ_API_KEY || config.AI_API_KEY || "";
+      break;
+    case "nvidia":
+      apiKey = config.NVIDIA_API_KEY || config.AI_API_KEY || "";
+      break;
+    case "gemini":
+      apiKey = config.GEMINI_API_KEY || config.AI_API_KEY || "";
+      break;
+    case "ollama":
+      apiKey = "ollama";
+      break;
+    default:
+      apiKey =
+        config.GROQ_API_KEY ||
+        config.NVIDIA_API_KEY ||
+        config.GEMINI_API_KEY ||
+        config.AI_API_KEY ||
+        config.OPENAI_API_KEY ||
+        "";
+      break;
+  }
+
+  return { provider, apiKey };
+}
+
+const { provider: resolvedAiProvider, apiKey: resolvedApiKey } =
+  resolveAiProviderAndKey(sanitizedProcessEnv, rawEnv);
 
 export const env = {
   ...rawEnv,
   resolvedJwtRefreshSecret: rawEnv.JWT_REFRESH_SECRET || rawEnv.JWT_SECRET,
+  resolvedAiProvider,
   resolvedAiApiKey: resolvedApiKey,
   greenhouseBoardList: rawEnv.GREENHOUSE_BOARDS.split(",")
     .map((b) => b.trim().toLowerCase())
